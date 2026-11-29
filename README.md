@@ -25,7 +25,7 @@
 | `TURSO_DATABASE_URL` (или с префиксом от интеграции, напр. `STORAGE_TURSO_DATABASE_URL`) | `libsql://<база>-<аккаунт>.turso.io` |
 | `TURSO_AUTH_TOKEN` | токен базы из Turso |
 | `POLL_ADMIN_KEY` | длинный случайный ключ админа (в коде его нет) |
-| `POLL_ADMIN_IPS` | необязательно: IP через запятую, `*` = любой. По умолчанию `88.157.111.3` |
+| `POLL_ADMIN_IPS` | необязательно: IP через запятую, `*` = любой. По умолчанию `41.208.149.123` |
 
 Админка: `https://poll69.vercel.app/#/admin?key=<POLL_ADMIN_KEY>`.
 

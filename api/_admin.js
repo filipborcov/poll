@@ -1,7 +1,7 @@
 // Admin = right key (Vercel env POLL_ADMIN_KEY, never in the repo) AND, if set, an allowed IP.
 const crypto = require("crypto");
 
-const ADMIN_IPS = (process.env.POLL_ADMIN_IPS || "88.157.111.3").split(",").map((s) => s.trim()).filter(Boolean);
+const ADMIN_IPS = (process.env.POLL_ADMIN_IPS || "41.208.149.123").split(",").map((s) => s.trim()).filter(Boolean);
 
 function clientIp(req) {
   const h = req.headers || {};
