@@ -1,4 +1,4 @@
-// Admin = right key (Vercel env POLL_ADMIN_KEY, never in the repo) AND, if set, an allowed IP.
+// Admin = right key (Vercel env POLL_ADMIN_KEY, or the default key below) AND an allowed IP.
 const crypto = require("crypto");
 
 const ADMIN_IPS = (process.env.POLL_ADMIN_IPS || "41.208.149.123").split(",").map((s) => s.trim()).filter(Boolean);
@@ -16,18 +16,33 @@ function sameKey(a, b) {
   return crypto.timingSafeEqual(x, y);
 }
 
-function isAdmin(req, body) {
-  const key = process.env.POLL_ADMIN_KEY || "";
-  if (!key) return false; // no key configured = admin disabled
-  if (ADMIN_IPS.length && !ADMIN_IPS.includes("*") && !ADMIN_IPS.includes(clientIp(req))) return false;
-  const given = (req.headers && req.headers["x-admin-key"]) || (body && body.key) || "";
-  return !!given && sameKey(given, key);
+// Without POLL_ADMIN_KEY the admin key is checked against this SHA-256 hash
+// (the IP allowlist above still applies). Set POLL_ADMIN_KEY in Vercel to use another key.
+const DEFAULT_KEY_SHA256 = "7980b555db734c65a7760794ba18e8f26cffaac80a87d30ae5af1f3584b41498";
+
+function sha256(s) {
+  return crypto.createHash("sha256").update(String(s)).digest("hex");
 }
 
-// Why admin access failed: "no_key" (POLL_ADMIN_KEY not set), "ip" (IP not allowed) or "key".
+function keyMatches(given) {
+  if (!given) return false;
+  const key = process.env.POLL_ADMIN_KEY;
+  return key ? sameKey(given, key) : sameKey(sha256(given), DEFAULT_KEY_SHA256);
+}
+
+function ipAllowed(req) {
+  return !ADMIN_IPS.length || ADMIN_IPS.includes("*") || ADMIN_IPS.includes(clientIp(req));
+}
+
+function isAdmin(req, body) {
+  if (!ipAllowed(req)) return false;
+  const given = (req.headers && req.headers["x-admin-key"]) || (body && body.key) || "";
+  return keyMatches(given);
+}
+
+// Why admin access failed: "ip" (IP not allowed) or "key" (wrong key).
 function adminReason(req, body) {
-  if (!process.env.POLL_ADMIN_KEY) return "no_key";
-  if (ADMIN_IPS.length && !ADMIN_IPS.includes("*") && !ADMIN_IPS.includes(clientIp(req))) return "ip";
+  if (!ipAllowed(req)) return "ip";
   return isAdmin(req, body) ? "" : "key";
 }
 
