@@ -1,35 +1,33 @@
 (function () {
-  // Free-placement board: three zones stacked vertically.
-  //   top zone    -> score 100 (top edge) .. 50 (bottom edge)
-  //   "no idea"   -> not rated
-  //   bottom zone -> score 50 (top edge) .. 0 (bottom edge)
-  // Horizontal position means nothing; it only lets people spread cards out.
-  // Works with mouse and touch through Pointer Events.
+  // Voting board: unrated people wait in a pool on the left, the scale is one vertical
+  // strip on the right. The height of a card's centre on the strip is its score:
+  // top = 100, bottom = 0, anywhere in between. Horizontal position on the strip means
+  // nothing; it only lets people spread cards out. Dropping a card back on the pool
+  // un-rates it. Works with mouse and touch through Pointer Events.
+  //
+  // On a phone the pool scrolls (touch-action: pan-y), so a pool card is picked up only
+  // by a drag that starts sideways (towards the strip) or after a short press; a plain
+  // vertical swipe scrolls the list.
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-  function scoreFor(zone, fracY) {
-    // fracY: card centre within the zone, 0 = top edge, 1 = bottom edge.
-    if (zone === "top") return Math.round(100 - 50 * fracY);
-    if (zone === "bottom") return Math.round(50 - 50 * fracY);
-    return null;
-  }
+  // fy: card centre on the strip track, 0 = top (100) .. 1 = bottom (0).
+  function scoreFor(fy) { return Math.round(100 - 100 * clamp(fy, 0, 1)); }
+
+  const PICKUP_PX = 6;
+  const HOLD_MS = 250;
 
   function initBoard(board, onChange) {
-    const zones = {
-      top: board.querySelector('[data-zone="top"]'),
-      none: board.querySelector('[data-zone="none"]'),
-      bottom: board.querySelector('[data-zone="bottom"]'),
-    };
+    const pool = board.querySelector('[data-zone="none"]');
+    const strip = board.querySelector('[data-zone="strip"]');
+    const zones = { none: pool, strip };
     let drag = null;
-    let scrollRaf = 0;
-    let lastPointer = null;
+
+    const cards = () => Array.from(board.querySelectorAll(".board-card"));
+    const onStrip = (card) => card.parentElement === strip;
 
     function cardScore(card) {
-      const zone = card.parentElement && card.parentElement.getAttribute("data-zone");
-      if (zone !== "top" && zone !== "bottom") return null;
-      const fy = parseFloat(card.dataset.fy || "0.5");
-      return scoreFor(zone, fy);
+      return onStrip(card) && card.dataset.fy != null ? scoreFor(+card.dataset.fy) : null;
     }
 
     function paint(card) {
@@ -39,126 +37,161 @@
       card.classList.toggle("placed", s != null);
     }
 
-    function zoneAt(clientY) {
-      for (const key of ["top", "none", "bottom"]) {
-        const r = zones[key].getBoundingClientRect();
-        if (clientY >= r.top && clientY <= r.bottom) return key;
-      }
-      const topR = zones.top.getBoundingClientRect();
-      return clientY < topR.top ? "top" : "bottom";
+    // Vertical inset of the track: the 100 and 0 lines sit half a card from the edges,
+    // so a card centred on them still fits inside the strip.
+    function inset() {
+      return parseFloat(getComputedStyle(strip).getPropertyValue("--inset")) || 16;
     }
 
-    function placeIn(card, zone, clientX, clientY) {
-      const z = zones[zone];
-      if (zone === "none") {
-        card.style.left = card.style.top = "";
-        delete card.dataset.fx;
-        delete card.dataset.fy;
-        z.appendChild(card);
-      } else {
-        z.appendChild(card);
-        const r = z.getBoundingClientRect();
-        const w = card.offsetWidth, h = card.offsetHeight;
-        // Keep the whole card inside the zone; store the centre as fractions.
-        const cx = clamp(clientX - r.left, w / 2, r.width - w / 2);
-        const cy = clamp(clientY - r.top, h / 2, r.height - h / 2);
-        const fx = r.width > w ? (cx - w / 2) / (r.width - w) : 0;
-        const fy = r.height > h ? (cy - h / 2) / (r.height - h) : 0.5;
-        card.dataset.fx = fx.toFixed(4);
-        card.dataset.fy = fy.toFixed(4);
-        card.style.left = `calc(${(fx * 100).toFixed(2)}% - ${(fx * w).toFixed(1)}px)`;
-        card.style.top = `calc(${(fy * 100).toFixed(2)}% - ${(fy * h).toFixed(1)}px)`;
-      }
+    function position(card, fx, fy) {
+      const w = card.offsetWidth, h = card.offsetHeight, ins = inset();
+      card.dataset.fx = fx.toFixed(4);
+      card.dataset.fy = fy.toFixed(4);
+      // left: fx spreads the card across the free width; top: centre on the track line.
+      card.style.left = `calc(${(fx * 100).toFixed(2)}% - ${(fx * w).toFixed(1)}px)`;
+      card.style.top = `calc(${ins - h / 2}px + (100% - ${2 * ins}px) * ${fy.toFixed(4)})`;
+    }
+
+    function toPool(card) {
+      card.style.left = card.style.top = "";
+      delete card.dataset.fx;
+      delete card.dataset.fy;
+      pool.appendChild(card);
       paint(card);
     }
 
-    function autoScroll() {
-      scrollRaf = 0;
-      if (!drag || !lastPointer) return;
-      const edge = 70, y = lastPointer.y, vh = window.innerHeight;
-      let dy = 0;
-      if (y < edge) dy = -Math.ceil((edge - y) / 5);
-      else if (y > vh - edge) dy = Math.ceil((y - (vh - edge)) / 5);
-      if (dy) {
-        window.scrollBy(0, dy);
-        scrollRaf = requestAnimationFrame(autoScroll);
-      }
+    function toStrip(card, cx, cy) {
+      strip.appendChild(card);
+      const r = strip.getBoundingClientRect();
+      const w = card.offsetWidth, ins = inset();
+      const x = clamp(cx - r.left, w / 2, r.width - w / 2);
+      const fx = r.width > w ? (x - w / 2) / (r.width - w) : 0;
+      const fy = clamp((cy - r.top - ins) / (r.height - 2 * ins), 0, 1);
+      position(card, fx, fy);
+      paint(card);
+    }
+
+    // Anything right of the pool's edge counts as the strip; the pool itself un-rates.
+    function zoneAt(cx) {
+      return cx >= strip.getBoundingClientRect().left - 8 ? "strip" : "none";
+    }
+
+    function lift() {
+      const c = drag.card, r = c.getBoundingClientRect();
+      drag.lifted = true;
+      drag.dx = drag.x0 - (r.left + r.width / 2);
+      drag.dy = drag.y0 - (r.top + r.height / 2);
+      if (c.setPointerCapture) try { c.setPointerCapture(drag.id); } catch (_) {}
+      c.classList.remove("held");
+      c.classList.add("dragging");
+      c.style.width = r.width + "px";
+      c.style.left = r.left + "px";
+      c.style.top = r.top + "px";
+      document.body.classList.add("is-dragging");
     }
 
     function onDown(e) {
       const card = e.target.closest(".board-card");
-      if (!card || !board.contains(card) || (e.button != null && e.button !== 0)) return;
-      e.preventDefault();
-      const r = card.getBoundingClientRect();
-      drag = { card, dx: e.clientX - (r.left + r.width / 2), dy: e.clientY - (r.top + r.height / 2), id: e.pointerId };
-      card.setPointerCapture && card.setPointerCapture(e.pointerId);
-      card.classList.add("dragging");
-      card.style.width = r.width + "px";
-      card.style.position = "fixed";
-      card.style.left = r.left + "px";
-      card.style.top = r.top + "px";
-      lastPointer = { x: e.clientX, y: e.clientY };
+      if (!card || !board.contains(card) || drag || (e.button != null && e.button !== 0)) return;
+      // Mouse or a card already on the strip: no scrolling to protect, take it at once.
+      if (e.pointerType === "mouse" || onStrip(card)) e.preventDefault();
+      drag = { card, id: e.pointerId, x0: e.clientX, y0: e.clientY, lifted: false };
+      if (onStrip(card)) lift();
+      else if (e.pointerType !== "mouse") {
+        const d = drag;
+        d.hold = setTimeout(() => { if (drag === d && !d.lifted && !d.scrolling) { d.held = true; card.classList.add("held"); } }, HOLD_MS);
+      }
     }
 
     function onMove(e) {
       if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.lifted) {
+        if (drag.scrolling) return;
+        const dx = Math.abs(e.clientX - drag.x0), dy = Math.abs(e.clientY - drag.y0);
+        if (Math.hypot(dx, dy) < PICKUP_PX) return;
+        // Touch in the pool: a mostly vertical swipe is a scroll, leave it to the browser.
+        if (e.pointerType !== "mouse" && !drag.held && dx < dy * 0.4) { drag.scrolling = true; clearTimeout(drag.hold); return; }
+        clearTimeout(drag.hold);
+        lift();
+      }
       e.preventDefault();
       const c = drag.card;
       c.style.left = e.clientX - drag.dx - c.offsetWidth / 2 + "px";
       c.style.top = e.clientY - drag.dy - c.offsetHeight / 2 + "px";
-      lastPointer = { x: e.clientX, y: e.clientY };
-      const z = zoneAt(e.clientY - drag.dy);
-      for (const k in zones) zones[k].classList.toggle("drop-target", k === z);
-      if (!scrollRaf) scrollRaf = requestAnimationFrame(autoScroll);
+      const z = zoneAt(e.clientX - drag.dx);
+      pool.classList.toggle("drop-target", z === "none");
+      strip.classList.toggle("drop-target", z === "strip");
     }
 
-    function onUp(e) {
+    function finish(e, cancelled) {
       if (!drag || e.pointerId !== drag.id) return;
-      const c = drag.card;
-      const cx = e.clientX - drag.dx, cy = e.clientY - drag.dy;
-      c.classList.remove("dragging");
-      c.style.position = c.style.width = "";
-      for (const k in zones) zones[k].classList.remove("drop-target");
-      placeIn(c, zoneAt(cy), cx, cy);
+      const d = drag;
       drag = null;
+      clearTimeout(d.hold);
+      d.card.classList.remove("held");
+      if (!d.lifted) return; // a tap or a scroll of the pool, nothing moved
+      const c = d.card;
+      c.classList.remove("dragging");
+      c.style.width = "";
+      document.body.classList.remove("is-dragging");
+      pool.classList.remove("drop-target");
+      strip.classList.remove("drop-target");
+      if (cancelled) {
+        // Put it back where it was.
+        if (onStrip(c) && c.dataset.fy != null) position(c, +c.dataset.fx, +c.dataset.fy);
+        else toPool(c);
+      } else {
+        const cx = e.clientX - d.dx, cy = e.clientY - d.dy;
+        if (zoneAt(cx) === "strip") toStrip(c, cx, cy);
+        else toPool(c);
+      }
       if (onChange) onChange();
     }
 
     board.addEventListener("pointerdown", onDown);
+    // Once a card is up (or held), stop the page/pool from scrolling under the finger.
+    board.addEventListener("touchmove", (e) => {
+      if (drag && (drag.lifted || drag.held) && e.cancelable) e.preventDefault();
+    }, { passive: false });
     board.addEventListener("pointermove", onMove);
-    board.addEventListener("pointerup", onUp);
-    board.addEventListener("pointercancel", onUp);
-    board.querySelectorAll(".board-card").forEach(paint);
+    board.addEventListener("pointerup", (e) => finish(e, false));
+    board.addEventListener("pointercancel", (e) => finish(e, true));
+    cards().forEach(paint);
+
+    // Cards are positioned in % of the strip, but the centring offset depends on the
+    // card's own height; re-place them if the layout changes (rotation, resize).
+    let resizeRaf = 0;
+    window.addEventListener("resize", () => {
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        if (!board.isConnected) return;
+        cards().filter(onStrip).forEach((c) => position(c, +c.dataset.fx, +c.dataset.fy));
+      });
+    });
 
     return {
-      // [{name, score}] for every card placed outside "no idea".
+      // [{name, score}] for every card placed on the strip.
       scores() {
-        return Array.from(board.querySelectorAll(".board-card"))
+        return cards()
           .map((c) => ({ name: decodeURIComponent(c.getAttribute("data-name") || ""), score: cardScore(c) }))
           .filter((x) => x.score != null);
       },
       // Board state, to keep placements when the page is re-rendered (e.g. language switch).
       snapshot() {
-        return Array.from(board.querySelectorAll(".board-card"))
-          .filter((c) => c.dataset.fy != null)
-          .map((c) => ({ name: c.getAttribute("data-name"), zone: c.parentElement.getAttribute("data-zone"), fx: +c.dataset.fx, fy: +c.dataset.fy }));
+        return cards()
+          .filter((c) => onStrip(c) && c.dataset.fy != null)
+          .map((c) => ({ name: c.getAttribute("data-name"), zone: "strip", fx: +c.dataset.fx, fy: +c.dataset.fy }));
       },
       restore(list) {
         for (const it of list || []) {
-          const card = Array.from(board.querySelectorAll(".board-card")).find((c) => c.getAttribute("data-name") === it.name);
-          const z = zones[it.zone];
-          if (!card || !z || it.zone === "none") continue;
-          z.appendChild(card);
-          const w = card.offsetWidth, h = card.offsetHeight;
-          card.dataset.fx = String(it.fx);
-          card.dataset.fy = String(it.fy);
-          card.style.left = `calc(${(it.fx * 100).toFixed(2)}% - ${(it.fx * w).toFixed(1)}px)`;
-          card.style.top = `calc(${(it.fy * 100).toFixed(2)}% - ${(it.fy * h).toFixed(1)}px)`;
+          const card = cards().find((c) => c.getAttribute("data-name") === it.name);
+          if (!card || it.zone !== "strip") continue;
+          strip.appendChild(card);
+          position(card, it.fx, it.fy);
           paint(card);
         }
         if (onChange) onChange();
       },
-      placeIn,
       zones,
     };
   }

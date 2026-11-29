@@ -60,7 +60,8 @@
       bar = document.createElement("div");
       bar.id = "lang-switch";
       bar.className = "lang-switch";
-      document.body.insertBefore(bar, document.body.firstChild);
+      const page = document.querySelector(".page") || document.body;
+      page.insertBefore(bar, page.firstChild);
       bar.addEventListener("click", (e) => {
         const b = e.target.closest("button[data-lang]");
         if (!b) return;
@@ -79,6 +80,7 @@
 
   async function route() {
     currentBoard = null;
+    document.body.classList.remove("vote-mode");
     const hash = location.hash.slice(1) || "/";
     const [path, qs] = hash.split("?");
     const params = new URLSearchParams(qs || "");
@@ -152,6 +154,7 @@
       return;
     }
     document.title = team.name + " — " + cfg.TITLE;
+    document.body.classList.add("vote-mode");
     // Shuffle the starting order so nobody gets an edge from position in the "no idea" tray.
     const order = team.members.slice();
     for (let i = order.length - 1; i > 0; i--) {
@@ -166,16 +169,18 @@
 
     root.innerHTML = `
       <div id="flash" class="flash-wrap"></div>
-      <header class="hero compact">
+      <header class="hero compact vote-head">
         <a class="back" href="#/">${t("back")}</a>
         <h1>${team.name}</h1>
         ${team.desc ? `<p class="subtitle poll-desc">${team.desc}</p>` : ""}
-        <p class="subtitle">${t("boardHint")}</p>
+        <p class="subtitle board-hint">${t("boardHint")}</p>
       </header>
       <div class="board" id="board">
-        <div class="zone zone-top" data-zone="top"><span class="zone-label">▲ MAX · 100</span></div>
-        <div class="zone zone-none" data-zone="none"><span class="zone-label">${t("noIdea")}</span>${cards}</div>
-        <div class="zone zone-bottom" data-zone="bottom"><span class="zone-label zone-label-bottom">▼ MIN · 0</span></div>
+        <div class="zone pool" data-zone="none"><span class="zone-label">${t("noIdea")}</span>${cards}</div>
+        <div class="zone strip" data-zone="strip">
+          <div class="ticks" aria-hidden="true"><span class="tick" style="--k:0"><b>100</b></span><span class="tick" style="--k:1"><b>80</b></span><span class="tick" style="--k:2"><b>60</b></span><span class="tick" style="--k:3"><b>40</b></span><span class="tick" style="--k:4"><b>20</b></span><span class="tick" style="--k:5"><b>0</b></span></div>
+          <span class="strip-hint" aria-hidden="true">${t("dragHere")}</span>
+        </div>
       </div>
       <div class="actions sticky-actions">
         <span class="pill" id="rank-count">${t("rated", { a: 0, b: team.members.length })}</span>
