@@ -24,4 +24,11 @@ function isAdmin(req, body) {
   return !!given && sameKey(given, key);
 }
 
-module.exports = { clientIp, isAdmin };
+// Why admin access failed: "no_key" (POLL_ADMIN_KEY not set), "ip" (IP not allowed) or "key".
+function adminReason(req, body) {
+  if (!process.env.POLL_ADMIN_KEY) return "no_key";
+  if (ADMIN_IPS.length && !ADMIN_IPS.includes("*") && !ADMIN_IPS.includes(clientIp(req))) return "ip";
+  return isAdmin(req, body) ? "" : "key";
+}
+
+module.exports = { clientIp, isAdmin, adminReason };
