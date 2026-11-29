@@ -1,6 +1,6 @@
 # Choose the BEST — голосование
 
-Сайт: **https://poll69.vercel.app/** (Vercel, каждый push в `main` выкатывается сам).
+Сайт: Vercel, проект **poll** (команда filip-borcov-team); каждый push в `main` выкатывается сам.
 
 Статическая страница `index.html` + serverless-функции Vercel в `api/` + база **Turso**
 (облачный SQLite, libSQL).
