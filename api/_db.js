@@ -35,17 +35,80 @@ const SCHEMA = [
 let client = null;
 let ready = null;
 
+// The Vercel Marketplace integration may add a prefix to the names (e.g. STORAGE_TURSO_DATABASE_URL).
+function env(name) {
+  if (process.env[name]) return process.env[name];
+  const k = Object.keys(process.env).find((key) => key.endsWith("_" + name) && process.env[key]);
+  return k ? process.env[k] : "";
+}
+
+// One-time seed: the old votes are read (read-only, public page) from rentry the first time
+// the database is empty. Marked done in meta, so it never runs again, even after a reset.
+const SEED_URL = process.env.POLL_SEED_URL || "https://rentry.co/uszdsiz8";
+
+function decode(s) {
+  return s.replace(/&quot;|&#34;|&#x22;/g, '"').replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
+function parseSeed(page) {
+  const tries = [];
+  const tm = page.match(/<title>([\s\S]*?)<\/title>/i);
+  if (tm) tries.push(decode(tm[1]).trim());
+  const am = page.match(/<article>([\s\S]*?)<\/article>/i);
+  const text = decode((am ? am[1] : page).replace(/<[^>]+>/g, " "));
+  const a = text.indexOf('{"votes"');
+  const b = text.lastIndexOf("}");
+  if (a >= 0 && b > a) tries.push(text.slice(a, b + 1));
+  for (const t of tries) {
+    try { const o = JSON.parse(t); if (o && Array.isArray(o.votes)) return o; } catch (_) {}
+  }
+  return null;
+}
+
+async function seed(c) {
+  const done = await c.execute("SELECT v FROM meta WHERE k = 'seeded'");
+  if (done.rows.length) return;
+  const n = Number((await c.execute("SELECT COUNT(*) AS n FROM votes")).rows[0].n);
+  if (n > 0) {
+    await c.execute("INSERT OR IGNORE INTO meta (k, v) VALUES ('seeded', 'skip')");
+    return;
+  }
+  let data = null;
+  try {
+    const r = await fetch(SEED_URL, { headers: { "User-Agent": "Mozilla/5.0 poll-seed", Accept: "text/html" } });
+    if (r.ok) data = parseSeed(await r.text());
+  } catch (e) {
+    console.error("poll seed fetch:", e);
+  }
+  if (!data) return; // try again on a later cold start
+  const stmts = data.votes
+    .filter((v) => (v.t || v.team_id) && (v.d || v.device) && typeof v.r === "string")
+    .map((v) => ({
+      sql: "INSERT OR IGNORE INTO votes (team, device, name, r, ts) VALUES (?, ?, ?, ?, ?)",
+      args: [v.t || v.team_id, v.d || v.device, String(v.n || v.name || ""), v.r, Number(v.ts) || 0],
+    }));
+  if (data.meta && data.meta.reset_at) {
+    stmts.push({ sql: "INSERT OR IGNORE INTO meta (k, v) VALUES ('reset_at', ?)", args: [String(data.meta.reset_at)] });
+  }
+  stmts.push({ sql: "INSERT OR IGNORE INTO meta (k, v) VALUES ('seeded', ?)", args: [String(data.votes.length)] });
+  await c.batch(stmts, "write");
+}
+
 function db() {
   if (!client) {
-    const url = process.env.TURSO_DATABASE_URL;
+    const url = env("TURSO_DATABASE_URL");
     if (!url) throw new Error("TURSO_DATABASE_URL is not set");
-    client = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN });
+    client = createClient({ url, authToken: env("TURSO_AUTH_TOKEN") });
   }
   if (!ready) {
-    ready = client.batch(SCHEMA, "write").catch((e) => {
-      ready = null;
-      throw e;
-    });
+    ready = client
+      .batch(SCHEMA, "write")
+      .then(() => seed(client))
+      .catch((e) => {
+        ready = null;
+        throw e;
+      });
   }
   return ready.then(() => client);
 }
