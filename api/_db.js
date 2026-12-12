@@ -23,6 +23,22 @@ const SCHEMA = [
      ts       INTEGER NOT NULL
    )`,
   `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
+  // Waiting room: who has joined this round (device id -> nickname).
+  `CREATE TABLE IF NOT EXISTS participants (
+     device    TEXT    PRIMARY KEY,
+     nick      TEXT    NOT NULL,
+     nick_key  TEXT    NOT NULL UNIQUE,
+     joined_at INTEGER NOT NULL
+   )`,
+  // Who has already voted in which poll. Kept apart from the ballots (votes.device is a random
+  // id per ballot), and WITHOUT ROWID so not even the insert order links a ballot to a person.
+  `CREATE TABLE IF NOT EXISTS voted (
+     device TEXT NOT NULL,
+     team   TEXT NOT NULL,
+     PRIMARY KEY (device, team)
+   ) WITHOUT ROWID`,
+  // Ballots from before the waiting room carry the real device id: mark those devices as voted.
+  `INSERT OR IGNORE INTO voted (device, team) SELECT device, team FROM votes WHERE device NOT LIKE 'b:%'`,
   `CREATE TABLE IF NOT EXISTS admin_log (
      id     INTEGER PRIMARY KEY AUTOINCREMENT,
      ts     INTEGER NOT NULL,
@@ -137,4 +153,6 @@ function fail(res, e) {
   return res.status(500).json({ error: "server error", message: "Server error, please try again" });
 }
 
-module.exports = { db, getMeta, cors, body, fail };
+const TEAMS = ["speed", "comm", "nobug", "amount", "punct", "ai"];
+
+module.exports = { db, getMeta, cors, body, fail, TEAMS };

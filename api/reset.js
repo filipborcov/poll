@@ -1,4 +1,5 @@
-// POST /api/reset (admin) -> moves all votes to votes_archive and starts a new round.
+// POST /api/reset (admin) -> moves all votes to votes_archive and starts a new round:
+// the waiting room is emptied and closed again.
 const { db, cors, body, fail } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
 
@@ -22,6 +23,9 @@ module.exports = async function handler(req, res) {
       [
         { sql: "INSERT INTO votes_archive (reset_at, team, device, name, r, ts) SELECT ?, team, device, name, r, ts FROM votes", args: [at] },
         "DELETE FROM votes",
+        "DELETE FROM voted",
+        "DELETE FROM participants",
+        "INSERT INTO meta (k, v) VALUES ('room_state', 'waiting') ON CONFLICT(k) DO UPDATE SET v = excluded.v",
         { sql: "INSERT INTO meta (k, v) VALUES ('reset_at', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", args: [String(at)] },
       ],
       "write"
