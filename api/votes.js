@@ -1,4 +1,4 @@
-// GET /api/votes?device=...  -> this device's votes; admin (X-Admin-Key) gets all votes.
+// GET /api/votes?device=...  -> polls this device has voted in (mine); admin (X-Admin-Key) also gets all ballots.
 const { db, getMeta, cors, fail } = require("./_db");
 const { isAdmin } = require("./_admin");
 
@@ -11,11 +11,10 @@ module.exports = async function handler(req, res) {
     const admin = isAdmin(req);
     const device = String((req.query && req.query.device) || "").slice(0, 80);
     let rows = [];
-    if (admin) {
-      rows = (await c.execute("SELECT id, team, device, name, r, ts FROM votes ORDER BY id")).rows;
-    } else if (device) {
-      rows = (await c.execute({ sql: "SELECT id, team, device, name, r, ts FROM votes WHERE device = ? ORDER BY id", args: [device] })).rows;
-    }
+    if (admin) rows = (await c.execute("SELECT id, team, device, name, r, ts FROM votes ORDER BY id")).rows;
+    const mine = device
+      ? (await c.execute({ sql: "SELECT team FROM voted WHERE device = ?", args: [device] })).rows.map((x) => x.team)
+      : [];
     const count = Number((await c.execute("SELECT COUNT(*) AS n FROM votes")).rows[0].n);
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({
@@ -27,6 +26,7 @@ module.exports = async function handler(req, res) {
         name: v.name,
         ts: Number(v.ts),
       })),
+      mine,
       count,
       reset_at: Number(await getMeta(c, "reset_at", 0)),
       admin,

@@ -120,17 +120,24 @@
     return { votes, devices, meta: {} };
   }
 
+  // Polls this device has voted in, from the server ("mine").
+  async function mineSet() {
+    try {
+      const data = await fetchVotes();
+      return new Set(data.mine || []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
   async function hasVoted(teamId) {
-    const device = getDeviceId();
-    const votes = await loadVotes();
-    return votes.some((v) => v.device === device && v.team_id === teamId);
+    return (await mineSet()).has(teamId);
   }
 
   // scored: [{name, score}] from the board.
   async function addVote(teamId, scored, voterName) {
     const device = getDeviceId();
-    const votes = await loadVotes();
-    if (votes.some((v) => v.device === device && v.team_id === teamId)) {
+    if ((await mineSet()).has(teamId)) {
       const e = new Error(I18N.t("errAlreadyDevice"));
       e.code = "ALREADY";
       throw e;
@@ -149,6 +156,11 @@
       }),
     });
 
+    if (res.status === 403 && data && (data.error === "not_joined" || data.error === "not_started")) {
+      const e = new Error(I18N.t(data.error === "not_joined" ? "errNotJoined" : "errNotStarted"));
+      e.code = data.error;
+      throw e;
+    }
     if (res.status === 409) {
       const e = new Error(I18N.t("errAlreadyDevice"));
       e.code = "ALREADY";
@@ -175,10 +187,10 @@
     const ids = {};
     // Local copies too (only those newer than the last reset): a read served a moment
     // before our own write might not show it yet.
-    const server = await loadVotes();
     let resetAt = 0;
     try { resetAt = (await fetchVotes()).reset_at || 0; } catch (_) {}
-    for (const v of server.concat(localGet().filter((x) => (x.ts || 0) > resetAt))) {
+    for (const tid of await mineSet()) ids[tid] = true;
+    for (const v of localGet().filter((x) => (x.ts || 0) > resetAt)) {
       if (v.device === device) ids[v.team_id] = true;
     }
     return ids;
@@ -226,7 +238,13 @@
 
   // Admin key comes from the admin page URL (#/admin?key=...), never from this file.
   // The server checks it (and the admin IP list, if set) on every admin request.
+  // It is kept for this tab only (sessionStorage), so the admin can go to the waiting room.
+  const ADMIN_KEY = "poll_admin_key";
   let adminKey = "";
+  try { adminKey = sessionStorage.getItem(ADMIN_KEY) || ""; } catch (_) {}
+  function keepAdminKey() {
+    try { adminKey ? sessionStorage.setItem(ADMIN_KEY, adminKey) : sessionStorage.removeItem(ADMIN_KEY); } catch (_) {}
+  }
   function adminHeaders() {
     return adminKey ? { "X-Admin-Key": adminKey } : {};
   }
@@ -238,12 +256,37 @@
       const { res, data } = await api("/api/admin?_=" + Date.now(), { cache: "no-store", headers: adminHeaders() });
       const ok = !!(res.ok && data && data.ok);
       if (!ok) adminKey = "";
+      keepAdminKey();
       votesReq = null; // admin sees all ballots: drop a cached device-only read
       return ok;
     } catch (_) {
       adminKey = "";
+      keepAdminKey();
       return false;
     }
+  }
+
+  // ---- Waiting room ----
+  async function room() {
+    const url = "/api/room?device=" + encodeURIComponent(getDeviceId()) + "&_=" + Date.now();
+    const { res, data } = await api(url, { cache: "no-store", headers: adminHeaders() });
+    if (!res.ok || !data || !data.state) throw new Error((data && data.message) || "api " + res.status);
+    return data;
+  }
+
+  async function roomAction(action, extra) {
+    const { res, data } = await api("/api/room", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, adminHeaders()),
+      body: JSON.stringify(Object.assign({ action, device: getDeviceId() }, extra || {})),
+    });
+    if (!res.ok) {
+      const e = new Error((data && data.message) || (data && data.error) || "api " + res.status);
+      e.code = data && data.error;
+      throw e;
+    }
+    votesReq = null;
+    return data;
   }
 
   async function resetAll() {
@@ -277,6 +320,7 @@
   }
 
   window.PollStore = {
+    room, roomAction, getAdminKey: () => adminKey,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",

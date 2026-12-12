@@ -6,7 +6,7 @@
   // Avatar: photo from cfg.AVATARS if set, otherwise initials on a brand colour picked from the name.
   const AVATAR_COLORS = ["#EB1E2A", "#F26518", "#2196F3", "#489335", "#5833A4", "#D24B69", "#F68C14", "#7A4CD6", "#85001D", "#61B9FF"];
   function initialsAvatar(name) {
-    const initials = name.replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+    const initials = name.replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/).map((w) => w[0] || "").slice(0, 2).join("").toUpperCase() || "?";
     let h = 0;
     for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0;
     return `<span class="avatar" style="background:${AVATAR_COLORS[h % AVATAR_COLORS.length]}">${initials}</span>`;
@@ -79,14 +79,15 @@
 
   async function route() {
     currentBoard = null;
+    stopLive();
     const hash = location.hash.slice(1) || "/";
     const [path, qs] = hash.split("?");
     const params = new URLSearchParams(qs || "");
     try {
-      if (path === "/" || path === "") await renderIndex();
+      if (path === "/" || path === "") await renderHome();
       else if (path.startsWith("/vote/")) await renderVote(path.split("/")[2]);
       else if (path === "/admin") await renderAdmin(params.get("key") || "");
-      else await renderIndex();
+      else await renderHome();
       applyPendingFlash();
     } catch (e) {
       root.innerHTML = `<div class="hero"><h1>${t("error")}</h1><p class="subtitle">${e.message}</p>
@@ -94,10 +95,188 @@
     }
   }
 
-  async function renderIndex() {
-    document.title = cfg.TITLE;
-    root.innerHTML = `<p style="color:#595959;text-align:center;padding:3rem">${t("loading")}</p>`;
+  // ---------- Waiting room ----------
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const NICK_KEY = "poll_nick";
+  const LOADING = `<p style="color:#595959;text-align:center;padding:3rem">${t("loading")}</p>`;
 
+  // Live updates: poll the room every few seconds while a page is open (Vercel functions
+  // can't hold websockets; a short poll is simple and fast enough for a team-sized room).
+  let liveGen = 0;
+  let liveTimer = 0;
+  function stopLive() {
+    liveGen++;
+    clearTimeout(liveTimer);
+  }
+  function live(fn, ms) {
+    stopLive();
+    const gen = liveGen;
+    const tick = async () => {
+      if (gen !== liveGen) return;
+      if (!document.hidden) {
+        try {
+          await fn();
+        } catch (e) {
+          console.warn("room poll", e);
+        }
+      }
+      if (gen === liveGen) liveTimer = setTimeout(tick, ms);
+    };
+    liveTimer = setTimeout(tick, ms);
+  }
+
+  const modeOf = (room) => (!room.me ? "join" : room.state);
+
+  // Re-render when the room moves to another stage (e.g. the admin started the vote).
+  function watchRoom(room, onSame, ms) {
+    const mode = modeOf(room);
+    live(async () => {
+      const next = await PollStore.room();
+      if (modeOf(next) !== mode) {
+        if (mode === "waiting" && next.state === "voting") pushFlash(t("votingOpen"), "success");
+        return route();
+      }
+      if (onSame) onSame(next);
+    }, ms);
+  }
+
+  function chipsHtml(room) {
+    if (!room.participants.length) return `<p class="room-empty">${t("roomEmpty")}</p>`;
+    return room.participants
+      .map(
+        (p) => `<span class="chip ${p.me ? "me" : ""}">${avatar(p.nick)}<span class="chip-name">${esc(p.nick)}</span>${
+          p.me ? `<small>(${t("you")})</small>` : ""
+        }${room.admin ? `<button type="button" class="chip-x" data-kick="${esc(p.nick)}" title="${t("kick")}" aria-label="${t("kick")}">×</button>` : ""}</span>`
+      )
+      .join("");
+  }
+
+  function adminBarHtml(room) {
+    if (!room.admin) return "";
+    const main =
+      room.state === "waiting"
+        ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
+        : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
+    return `<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a></div>`;
+  }
+
+  function roomPanelHtml(room) {
+    return `
+      <section class="room-card">
+        <div class="room-head">
+          <h2>${t("roomTitle")}</h2>
+          <span class="pill" id="room-count">${t("roomCount", { n: room.total })}</span>
+        </div>
+        <div class="room-field" id="room-field">${chipsHtml(room)}</div>
+        <div id="room-admin">${adminBarHtml(room)}</div>
+      </section>`;
+  }
+
+  function updateRoomPanel(room) {
+    const field = document.getElementById("room-field");
+    if (field) {
+      const html = chipsHtml(room);
+      if (field.dataset.html !== html) field.innerHTML = field.dataset.html = html;
+    }
+    const cnt = document.getElementById("room-count");
+    if (cnt) cnt.textContent = t("roomCount", { n: room.total });
+    const adm = document.getElementById("room-admin");
+    if (adm) {
+      const html = adminBarHtml(room);
+      if (adm.dataset.html !== html) adm.innerHTML = adm.dataset.html = html;
+    }
+  }
+
+  function openRules() {
+    const bg = document.createElement("div");
+    bg.className = "modal-bg";
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
+        <h2 id="rules-h">${t("rulesTitle")}</h2>
+        <div class="rules">${t("rulesHtml")}</div>
+        <button type="button" class="btn primary" data-close>${t("close")}</button>
+      </div>`;
+    const close = () => {
+      bg.remove();
+      document.removeEventListener("keydown", onKey);
+    };
+    const onKey = (e) => e.key === "Escape" && close();
+    bg.addEventListener("click", (e) => {
+      if (e.target === bg || e.target.closest("[data-close]")) close();
+    });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(bg);
+    bg.querySelector("[data-close]").focus();
+  }
+
+  async function renderHome() {
+    document.title = cfg.TITLE;
+    root.innerHTML = LOADING;
+    const room = await PollStore.room();
+    if (!room.me) return renderJoin(room);
+    if (room.state === "waiting") return renderRoom(room);
+    return renderPolls(room);
+  }
+
+  function renderJoin(room) {
+    let saved = "";
+    try { saved = localStorage.getItem(NICK_KEY) || ""; } catch (_) {}
+    root.innerHTML = `
+      <div id="flash" class="flash-wrap"></div>
+      <header class="hero">
+        <h1>${cfg.TITLE}</h1>
+      </header>
+      <form class="join-card" id="join-form" novalidate>
+        <label class="join-label" for="nick">${t("nickLabel")}</label>
+        <input id="nick" class="nick-input" type="text" maxlength="32" autocomplete="nickname" spellcheck="false" value="${esc(saved)}">
+        <label class="agree"><input type="checkbox" id="agree"><span>${t("agreeHtml")}</span></label>
+        <div class="join-err" id="join-err" role="alert"></div>
+        <button type="submit" class="btn primary big join-btn" id="join-btn">${t("enterRoom")}</button>
+      </form>
+      ${room.admin ? `<p class="admin-note">${t("adminNote")}</p>${roomPanelHtml(room)}` : ""}`;
+
+    const form = document.getElementById("join-form");
+    const input = document.getElementById("nick");
+    const err = document.getElementById("join-err");
+    const btn = document.getElementById("join-btn");
+    if (!saved) input.focus();
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nick = input.value.replace(/\s+/g, " ").trim();
+      err.textContent = "";
+      if (!nick || [...nick].length > 32) {
+        err.textContent = t("errNick");
+        return input.focus();
+      }
+      if (!document.getElementById("agree").checked) {
+        err.textContent = t("errAgree");
+        return;
+      }
+      btn.disabled = true;
+      try {
+        await PollStore.roomAction("join", { nick, agree: true });
+        try { localStorage.setItem(NICK_KEY, nick); } catch (_) {}
+        route();
+      } catch (e2) {
+        btn.disabled = false;
+        err.textContent = e2.code === "taken" ? t("errTaken") : e2.code === "nick" ? t("errNick") : e2.message;
+      }
+    });
+    watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
+  }
+
+  function renderRoom(room) {
+    root.innerHTML = `
+      <div id="flash" class="flash-wrap"></div>
+      <header class="hero">
+        <h1>${cfg.TITLE}</h1>
+        <p class="subtitle waiting"><span class="pulse"></span>${t("roomWait")}</p>
+      </header>
+      ${roomPanelHtml(room)}
+      <div class="room-foot"><button type="button" class="link-btn" id="btn-leave">${t("leave")}</button></div>`;
+    watchRoom(room, updateRoomPanel, 2000);
+  }
+
+  async function renderPolls(room) {
     const ping = await PollStore.ping();
     const statusHtml = ping.ok
       ? `<span class="pill success">${t("dbOnline", { n: ping.count || 0 })}</span>`
@@ -117,6 +296,7 @@
           <div class="team-info">
             <h2>${team.name}</h2>
             <p>${team.desc || t("people", { n: team.members.length })}</p>
+            <span class="voted-of" data-voted-of="${tid}">${t("votedOf", { a: room.voted[tid] || 0, b: room.total })}</span>
           </div>
           <div class="team-action">
             ${
@@ -135,14 +315,70 @@
         <h1>${cfg.TITLE}</h1>
         ${cfg.SUBTITLE ? `<p class="subtitle">${cfg.SUBTITLE}</p>` : ""}
         <div style="margin-top:12px">${statusHtml}
-          <span class="pill">${t("yourVotes", { a: doneCount, b: entries.length })}</span></div>
+          <span class="pill">${t("yourVotes", { a: doneCount, b: entries.length })}</span>
+          <span class="pill live" id="done-all">${t("doneAll", { a: room.done_all, b: room.total })}</span></div>
       </header>
-      <section class="teams">${teamsHtml}</section>`;
+      <section class="teams">${teamsHtml}</section>
+      ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
+
+    watchRoom(
+      room,
+      (next) => {
+        for (const el of document.querySelectorAll("[data-voted-of]")) {
+          el.textContent = t("votedOf", { a: next.voted[el.dataset.votedOf] || 0, b: next.total });
+        }
+        const d = document.getElementById("done-all");
+        if (d) d.textContent = t("doneAll", { a: next.done_all, b: next.total });
+      },
+      3000
+    );
   }
+
+  // Room buttons (delegated, since the room panel is re-rendered by the live updates).
+  async function roomClick(e) {
+    const rules = e.target.closest("[data-rules]");
+    if (rules) {
+      e.preventDefault();
+      return openRules();
+    }
+    const el = e.target.closest("#btn-start, #btn-stop, #btn-leave, [data-kick]");
+    if (!el || el.disabled) return;
+    let action, extra;
+    if (el.id === "btn-start") action = "start";
+    else if (el.id === "btn-stop") {
+      if (!confirm(t("stopConfirm"))) return;
+      action = "stop";
+    } else if (el.id === "btn-leave") action = "leave";
+    else {
+      const nick = el.getAttribute("data-kick");
+      if (!confirm(t("kickConfirm", { nick }))) return;
+      action = "kick";
+      extra = { nick };
+    }
+    el.disabled = true;
+    try {
+      const room = await PollStore.roomAction(action, extra);
+      if (action === "kick") {
+        el.disabled = false;
+        return updateRoomPanel(room);
+      }
+      route();
+    } catch (err) {
+      el.disabled = false;
+      showFlash(err.message, "error");
+    }
+  }
+  root.addEventListener("click", roomClick);
+
 
   async function renderVote(teamId) {
     const team = cfg.TEAMS[teamId];
     if (!team) {
+      location.hash = "#/";
+      return;
+    }
+    const room = await PollStore.room();
+    if (!room.me || room.state !== "voting") {
       location.hash = "#/";
       return;
     }
@@ -179,6 +415,7 @@
       </div>
       <div class="actions sticky-actions">
         <span class="pill" id="rank-count">${t("rated", { a: 0, b: team.members.length })}</span>
+        <span class="pill live" id="live-count">${t("votedOf", { a: room.voted[teamId] || 0, b: room.total })}</span>
         <button type="button" class="btn primary" id="submit-btn">${t("submit")}</button>
       </div>`;
 
@@ -189,6 +426,12 @@
     if (pendingRestore && pendingRestore.teamId === teamId) boardApi.restore(pendingRestore.cards);
     pendingRestore = null;
     currentBoard = { teamId, api: boardApi };
+
+    live(async () => {
+      const next = await PollStore.room();
+      const el = document.getElementById("live-count");
+      if (el) el.textContent = t("votedOf", { a: next.voted[teamId] || 0, b: next.total });
+    }, 3000);
 
     const btn = document.getElementById("submit-btn");
     btn.addEventListener("click", async () => {
@@ -215,7 +458,7 @@
   const pluralVotes = (n) => I18N.votes(n);
 
   async function renderAdmin(key) {
-    if (!(await PollStore.isAdmin(key))) {
+    if (!(await PollStore.isAdmin(key || PollStore.getAdminKey()))) {
       root.innerHTML = `
         <div class="hero">
           <h1>403</h1>
@@ -318,6 +561,7 @@
       <header class="hero">
         <a class="back" href="#/">${t("home")}</a>
         <h1>${t("results")}</h1>
+        <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t("toRoom")}</a></p>
         <p class="subtitle">${t("ballotsLine", { n: total })}</p>
         <p class="subtitle">${
           ping.ok
