@@ -111,6 +111,24 @@ async function seed(c) {
   await c.batch(stmts, "write");
 }
 
+// Privacy policy: nothing is kept longer than six months. Checked on every cold start (no cron):
+// ballots, archived rounds, room nicknames and admin log entries older than that are deleted.
+const KEEP_MS = 183 * 24 * 3600 * 1000;
+function purgeOld(c) {
+  const cutoff = Date.now() - KEEP_MS;
+  return c.batch(
+    [
+      { sql: "DELETE FROM votes WHERE ts < ?", args: [cutoff] },
+      { sql: "DELETE FROM votes_archive WHERE reset_at < ?", args: [cutoff] },
+      { sql: "DELETE FROM participants WHERE joined_at < ?", args: [cutoff] },
+      { sql: "DELETE FROM admin_log WHERE ts < ?", args: [cutoff] },
+      // "Who already voted" has no date: drop it once the round it belonged to is gone entirely.
+      "DELETE FROM voted WHERE NOT EXISTS (SELECT 1 FROM votes) AND NOT EXISTS (SELECT 1 FROM participants)",
+    ],
+    "write"
+  );
+}
+
 function db() {
   if (!client) {
     const url = env("TURSO_DATABASE_URL");
@@ -121,6 +139,7 @@ function db() {
     ready = client
       .batch(SCHEMA, "write")
       .then(() => seed(client))
+      .then(() => purgeOld(client))
       .catch((e) => {
         ready = null;
         throw e;
