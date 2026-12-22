@@ -217,7 +217,7 @@
     const team = (window.POLL_CONFIG.TEAMS || {})[teamId];
     if (!team) return { ranked: [], vote_count: 0, name: "", member_count: 0 };
     const active = new Set(team.members);
-    const members = window.POLL_CONFIG.ROSTER; // people who left keep the votes they have
+    const members = window.POLL_CONFIG.ROSTER; // people who left still hold their place in old ballots
     const sum = Object.fromEntries(members.map((m) => [m, 0]));
     const cnt = Object.fromEntries(members.map((m) => [m, 0]));
     let voteCount = 0;
@@ -243,7 +243,7 @@
       });
     }
     const ranked = members
-      .filter((name) => active.has(name) || cnt[name])
+      .filter((name) => active.has(name))
       .map((name) => ({ name, votes: cnt[name], score: cnt[name] ? sum[name] / cnt[name] : null }))
       .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.votes - a.votes || a.name.localeCompare(b.name));
     ranked.forEach((item, i) => (item.place = i + 1));
