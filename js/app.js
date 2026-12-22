@@ -86,6 +86,7 @@
     const [path, qs] = hash.split("?");
     const params = new URLSearchParams(qs || "");
     try {
+      if (path.startsWith("/vote/") || path === "/admin") await PollStore.loadPeople();
       if (path === "/" || path === "") await renderHome();
       else if (path.startsWith("/vote/")) await renderVote(path.split("/")[2]);
       else if (path === "/admin") await renderAdmin(params.get("key") || "");
@@ -479,7 +480,8 @@
     const total = await PollStore.totalBallots(allVotes);
     const ping = await PollStore.ping();
     const pollIds = Object.keys(cfg.TEAMS);
-    const people = cfg.PEOPLE || cfg.TEAMS[pollIds[0]].members;
+    const people = cfg.ROSTER;
+    const active = new Set(cfg.TEAMS[pollIds[0]].members);
     // Per poll: average percentile score (0..100) over the ballots that ranked the person.
     const scores = {};
     const votesOf = {};
@@ -523,6 +525,7 @@
 
     // Overall = average of the person's poll scores (polls where nobody rated them are left out).
     const summary = people
+      .filter((name) => active.has(name) || votesOf[name])
       .map((name) => {
         const vals = pollIds.map((tid) => scores[name][tid]);
         const have = vals.filter((v) => v != null);
