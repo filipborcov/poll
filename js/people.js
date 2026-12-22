@@ -2,7 +2,7 @@
 //
 // ORDER MATTERS: ballots store a person's position in this list, not their name. Never reorder
 // or delete entries, or old votes move to the wrong person. Someone who left gets "left: true":
-// they are no longer on the voting board, but the votes they already have stay theirs.
+// they are gone from the voting board and the results; their stored votes are kept but not shown.
 //
 // The list comes from the ClickUp workspace members (cu = ClickUp user id). This file is only the
 // starting point: when CLICKUP_API_TOKEN is set in Vercel, api/people.js keeps the list in the
@@ -37,10 +37,12 @@
     { name: "Edita", cu: 112648659 },
     { name: "Shahzod", cu: 112648618 },
     { name: "Agnė", cu: 112645965 },
+    { name: "Ana", cu: 55428664 },
+    { name: "Valeriya S.", cu: 94562904 },
   ];
 
-  // ClickUp accounts that are in the workspace but not in the poll (service or non-team accounts).
-  const SKIP = [112660918, 55428664, 94562904];
+  // ClickUp accounts that aren't people (service accounts). Everyone else in ClickUp is in the poll.
+  const SKIP = [112660918];
 
   if (typeof module !== "undefined" && module.exports) module.exports = { PEOPLE, SKIP };
   else window.POLL_ROSTER = PEOPLE;
