@@ -41,7 +41,7 @@
 | `POLL_ADMIN_KEY` | длинный случайный ключ админа (в коде его нет) |
 | `POLL_ADMIN_IPS` | необязательно: IP через запятую, `*` = любой. По умолчанию `41.207.181.243` |
 
-Админка: `https://poll69.vercel.app/#/admin?key=<POLL_ADMIN_KEY>`.
+Админка: `https://poll-filip-borcov-team.vercel.app/#/admin?key=<POLL_ADMIN_KEY>`.
 
 ## Сборка страницы
 
