@@ -26,10 +26,11 @@
   }
 
   // Ballot encoding in the shared store (field "r"):
+  // memberIndex is the position in POLL_CONFIG.ROSTER (js/people.js), which never changes.
   //   board ballots: "v2:" + "memberIndex=score" pairs, e.g. "v2:3=87,14=12" (score 0..100)
   //   old list ballots: "memberIndex,memberIndex,..." best first (score = place percentile)
-  function compact(teamId, scored) {
-    const members = ((window.POLL_CONFIG.TEAMS || {})[teamId] || {}).members || [];
+  function compact(scored) {
+    const members = window.POLL_CONFIG.ROSTER;
     const parts = scored
       .map((x) => [members.indexOf(x.name), Math.round(Math.max(0, Math.min(100, x.score)))])
       .filter(([i]) => i >= 0)
@@ -39,7 +40,7 @@
 
   function expand(row) {
     const teamId = row.t || row.team_id;
-    const members = ((window.POLL_CONFIG.TEAMS || {})[teamId] || {}).members || [];
+    const members = window.POLL_CONFIG.ROSTER;
     let ranking = row.ranking;
     let scores = null;
     if (typeof row.r === "string" && row.r.startsWith("v2:")) {
@@ -74,6 +75,17 @@
     let data = null;
     try { data = await res.json(); } catch (_) {}
     return { res, data };
+  }
+
+  // Current list of people (kept in step with ClickUp by the server). If it can't be read,
+  // the list built into the page stays.
+  async function loadPeople() {
+    try {
+      const { res, data } = await api("/api/people?_=" + Date.now(), { cache: "no-store" });
+      if (res.ok && data && Array.isArray(data.people) && data.people.length) window.POLL_CONFIG.setPeople(data.people);
+    } catch (e) {
+      console.warn("people load failed", e);
+    }
   }
 
   // One shared /api/votes request per moment: the home page needs both the
@@ -142,7 +154,7 @@
       e.code = "ALREADY";
       throw e;
     }
-    const r = compact(teamId, scored);
+    const r = compact(scored);
     if (!r) throw new Error(I18N.t("errEmpty"));
 
     const { res, data } = await api("/api/vote", {
@@ -204,7 +216,8 @@
   async function pollScores(teamId, allVotes) {
     const team = (window.POLL_CONFIG.TEAMS || {})[teamId];
     if (!team) return { ranked: [], vote_count: 0, name: "", member_count: 0 };
-    const members = team.members;
+    const active = new Set(team.members);
+    const members = window.POLL_CONFIG.ROSTER; // people who left keep the votes they have
     const sum = Object.fromEntries(members.map((m) => [m, 0]));
     const cnt = Object.fromEntries(members.map((m) => [m, 0]));
     let voteCount = 0;
@@ -230,10 +243,11 @@
       });
     }
     const ranked = members
+      .filter((name) => active.has(name) || cnt[name])
       .map((name) => ({ name, votes: cnt[name], score: cnt[name] ? sum[name] / cnt[name] : null }))
       .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.votes - a.votes || a.name.localeCompare(b.name));
     ranked.forEach((item, i) => (item.place = i + 1));
-    return { ranked, vote_count: voteCount, name: team.name, member_count: members.length };
+    return { ranked, vote_count: voteCount, name: team.name, member_count: team.members.length };
   }
 
   // Admin key comes from the admin page URL (#/admin?key=...), never from this file.
@@ -320,7 +334,7 @@
   }
 
   window.PollStore = {
-    room, roomAction, getAdminKey: () => adminKey,
+    loadPeople, room, roomAction, getAdminKey: () => adminKey,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",

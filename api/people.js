@@ -1,0 +1,121 @@
+// GET /api/people -> {people: [{name, photo, left}]} in ballot order (a ballot stores the position).
+//
+// With CLICKUP_API_TOKEN set in Vercel, the list follows the ClickUp workspace members: new members
+// are appended, members who are gone are marked as left, photos are refreshed. Positions never
+// change, so existing ballots keep pointing at the same people. Without the token, or if ClickUp
+// doesn't answer, the list saved last is used.
+const { db, getMeta, cors, fail } = require("./_db");
+const { PEOPLE, SKIP } = require("../js/people");
+
+const SYNC_MS = 10 * 60 * 1000;
+const API = process.env.CLICKUP_API_URL || "https://api.clickup.com/api/v2";
+
+const TABLE = `CREATE TABLE IF NOT EXISTS people (
+  idx   INTEGER PRIMARY KEY,
+  cu    INTEGER NOT NULL UNIQUE,
+  name  TEXT    NOT NULL UNIQUE,
+  photo TEXT    NOT NULL DEFAULT '',
+  gone  INTEGER NOT NULL DEFAULT 0
+)`;
+
+let ready = null;
+function setup(c) {
+  if (!ready) {
+    ready = c
+      .batch(
+        [
+          TABLE,
+          ...PEOPLE.map((p, i) => ({
+            sql: "INSERT OR IGNORE INTO people (idx, cu, name, photo, gone) VALUES (?, ?, ?, ?, ?)",
+            args: [i, p.cu, p.name, p.photo || "", p.left ? 1 : 0],
+          })),
+        ],
+        "write"
+      )
+      .catch((e) => {
+        ready = null;
+        throw e;
+      });
+  }
+  return ready;
+}
+
+// Names and photos end up in the page's HTML: keep only what is safe there.
+const cleanName = (s) => String(s || "").replace(/[<>&"\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+const cleanPhoto = (s) => (/^https:\/\/attachments\.clickup\.com\/[\w./-]+$/.test(String(s || "")) ? s : "");
+
+const readPeople = async (c) => (await c.execute("SELECT idx, cu, name, photo, gone FROM people ORDER BY idx")).rows;
+
+async function clickupMembers(known) {
+  const r = await fetch(API + "/team", {
+    headers: { Authorization: process.env.CLICKUP_API_TOKEN },
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!r.ok) throw new Error("ClickUp " + r.status);
+  const teams = ((await r.json()).teams || []).map((t) => (t.members || []).map((m) => m.user).filter((u) => u && u.id));
+  // The token may see several workspaces: ours is the one with the most people we know.
+  const hits = (users) => users.filter((u) => known.has(Number(u.id))).length;
+  const users = teams.sort((a, b) => hits(b) - hits(a))[0] || [];
+  // A wrong token or a half-empty answer must not wipe the list.
+  if (hits(users) < known.size / 2) throw new Error("ClickUp answered with an unexpected member list");
+  return users;
+}
+
+async function sync(c) {
+  const rows = await readPeople(c);
+  const byCu = new Map(rows.map((p) => [Number(p.cu), p]));
+  const users = await clickupMembers(new Set(rows.filter((p) => !p.gone).map((p) => Number(p.cu))));
+  const here = new Set(users.map((u) => Number(u.id)));
+  const names = new Set(rows.map((p) => p.name));
+  const stmts = [];
+  for (const p of rows) {
+    const gone = here.has(Number(p.cu)) ? 0 : 1;
+    if (gone !== Number(p.gone)) stmts.push({ sql: "UPDATE people SET gone = ? WHERE cu = ?", args: [gone, p.cu] });
+  }
+  for (const u of users) {
+    const cu = Number(u.id);
+    const photo = cleanPhoto(u.profilePicture);
+    const old = byCu.get(cu);
+    if (old) {
+      if (photo && photo !== old.photo) stmts.push({ sql: "UPDATE people SET photo = ? WHERE cu = ?", args: [photo, cu] });
+      continue;
+    }
+    const base = cleanName(u.username);
+    if (SKIP.includes(cu) || !base) continue; // no name yet: an invitation that wasn't accepted
+    let name = base;
+    for (let n = 2; names.has(name); n++) name = `${base} (${n})`;
+    names.add(name);
+    stmts.push({
+      sql: "INSERT OR IGNORE INTO people (idx, cu, name, photo) SELECT MAX(idx) + 1, ?, ?, ? FROM people",
+      args: [cu, name, photo],
+    });
+  }
+  if (stmts.length) await c.batch(stmts, "write");
+}
+
+module.exports = async function handler(req, res) {
+  cors(res);
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "GET") return res.status(405).json({ error: "GET only" });
+  try {
+    const c = await db();
+    await setup(c);
+    // Not while a vote is open, so that everyone rates the same people.
+    if (process.env.CLICKUP_API_TOKEN && (await getMeta(c, "room_state")) !== "voting") {
+      const now = Date.now();
+      if (now - Number(await getMeta(c, "people_sync_at", 0)) > SYNC_MS) {
+        // Noted before asking ClickUp, so a slow or failing ClickUp isn't asked on every page view.
+        await c.execute({
+          sql: "INSERT INTO meta (k, v) VALUES ('people_sync_at', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
+          args: [String(now)],
+        });
+        await sync(c).catch((e) => console.error("poll people sync:", e));
+      }
+    }
+    const people = (await readPeople(c)).map((p) => ({ name: p.name, photo: p.photo, left: !!Number(p.gone) }));
+    return res.status(200).json({ people });
+  } catch (e) {
+    return fail(res, e);
+  }
+};
