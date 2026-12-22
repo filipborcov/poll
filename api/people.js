@@ -18,6 +18,14 @@ const TABLE = `CREATE TABLE IF NOT EXISTS people (
   gone  INTEGER NOT NULL DEFAULT 0
 )`;
 
+// js/people.js is loaded into the table on every cold start. Without the ClickUp token that file is
+// the only source, so its changes win. With the token the table is newer: only fill missing photos.
+const seedSql = () =>
+  "INSERT INTO people (idx, cu, name, photo, gone) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET " +
+  (process.env.CLICKUP_API_TOKEN
+    ? "photo = excluded.photo WHERE cu = excluded.cu AND photo = ''"
+    : "name = excluded.name, photo = excluded.photo, gone = excluded.gone WHERE cu = excluded.cu");
+
 let ready = null;
 function setup(c) {
   if (!ready) {
@@ -26,7 +34,7 @@ function setup(c) {
         [
           TABLE,
           ...PEOPLE.map((p, i) => ({
-            sql: "INSERT OR IGNORE INTO people (idx, cu, name, photo, gone) VALUES (?, ?, ?, ?, ?)",
+            sql: seedSql(),
             args: [i, p.cu, p.name, p.photo || "", p.left ? 1 : 0],
           })),
         ],

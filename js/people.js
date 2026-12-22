@@ -6,7 +6,8 @@
 //
 // The list comes from the ClickUp workspace members (cu = ClickUp user id). This file is only the
 // starting point: when CLICKUP_API_TOKEN is set in Vercel, api/people.js keeps the list in the
-// database up to date and new people are added there, after these entries.
+// database up to date and new people are added there, with their photos, after these entries.
+// Adding someone here by hand: always copy their ClickUp photo too (profile_picture_url).
 (function () {
   const PHOTOS = "https://attachments.clickup.com/profilePictures/";
   const PEOPLE = [
@@ -33,12 +34,12 @@
     { name: "German N.", cu: 771855, photo: PHOTOS + "771855_hGy.jpeg" },
     { name: "Snezhana V.", cu: 94550396, photo: PHOTOS + "94550396_8AH.jpg", left: true },
     { name: "Viktorija Š.", cu: 768313, photo: PHOTOS + "768313_C3R.jpg" },
-    { name: "Artem", cu: 112650887 },
-    { name: "Edita", cu: 112648659 },
-    { name: "Shahzod", cu: 112648618 },
-    { name: "Agnė", cu: 112645965 },
-    { name: "Ana", cu: 55428664 },
-    { name: "Valeriya S.", cu: 94562904 },
+    { name: "Artem", cu: 112650887, photo: PHOTOS + "112650887_p0b.jpg" },
+    { name: "Edita", cu: 112648659, photo: PHOTOS + "112648659_seg.jpg" },
+    { name: "Shahzod", cu: 112648618, photo: PHOTOS + "112648618_Y6T.jpg" },
+    { name: "Agnė", cu: 112645965, photo: PHOTOS + "112645965_uWj.jpg" },
+    { name: "Ana", cu: 55428664, photo: PHOTOS + "55428664_4WM.jpg" },
+    { name: "Valeriya S.", cu: 94562904, photo: PHOTOS + "94562904_2bU.jpg" },
   ];
 
   // ClickUp accounts that aren't people (service accounts). Everyone else in ClickUp is in the poll.
