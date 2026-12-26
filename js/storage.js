@@ -314,9 +314,13 @@
     localClear();
   }
 
-  // Departments from Teamsite Pro. sync = true asks Teamsite Pro again, otherwise the saved ones.
-  async function departments(sync) {
-    const { res, data } = await api("/api/departments", { method: sync ? "POST" : "GET", cache: "no-store", headers: adminHeaders() });
+  // Departments from Teamsite Pro: the saved ones, or, with a workload given, loaded again and saved with it.
+  async function departments(min) {
+    const { res, data } = await api("/api/departments", {
+      cache: "no-store",
+      headers: Object.assign({ "Content-Type": "application/json" }, adminHeaders()),
+      ...(min == null ? {} : { method: "POST", body: JSON.stringify({ min }) }),
+    });
     if (!res.ok || !data) {
       const e = new Error((data && data.error) || "api " + res.status);
       e.code = data && data.error;

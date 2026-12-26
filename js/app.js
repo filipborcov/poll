@@ -466,7 +466,6 @@
   // ---------- Departments from Teamsite Pro ----------
   // Same slider as "Workload" in Teamsite Pro: hours per department, far left = all departments.
   const WORKLOAD = [0, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 40];
-  const WORKLOAD_KEY = "poll_workload";
 
   function departmentsHtml(list, min) {
     const names = Object.fromEntries(list.map((d) => [d.id, d.name]));
@@ -476,6 +475,7 @@
       .map(
         (d) => `<div class="dept">
           <div class="dept-head"><h3>${esc(d.name)}${names[d.parent] ? `<small>${esc(names[d.parent])}</small>` : ""}</h3>${d.hours == null ? "" : `<span class="pill">${t("depHours", { n: d.hours })}</span>`}</div>
+          ${d.vep ? `<p class="dept-vep">${esc(d.vep)}</p>` : ""}
           ${
             d.people.length
               ? `<ul>${d.people.map((p) => `<li><span>${esc(p.name)}</span>${p.hours == null ? "" : `<b>${t("depHours", { n: p.hours })}</b>`}</li>`).join("")}</ul>`
@@ -487,8 +487,7 @@
   }
 
   function initDepartments(box, data) {
-    let step = 0;
-    try { step = Math.max(0, WORKLOAD.indexOf(Number(localStorage.getItem(WORKLOAD_KEY)))); } catch (_) {}
+    const step = Math.max(0, WORKLOAD.indexOf(data.min));
     box.innerHTML = `
       <div class="dept-bar">
         <div class="dept-title"><strong>${t("depTitle")}</strong><p class="muted" data-info></p></div>
@@ -514,18 +513,15 @@
             a: data.departments.filter((d) => d.hours >= min).length,
             b: data.departments.length,
             at: new Date(data.at).toLocaleString(I18N.getLang()),
-          }) + (noHours ? ". " + t("depNoHours") : "")
+          }) + (noHours ? ". " + t("depNoHours") : min !== data.min ? ". " + t("depPending") : "")
         : t("depNever");
     };
-    range.addEventListener("input", () => {
-      try { localStorage.setItem(WORKLOAD_KEY, WORKLOAD[range.value]); } catch (_) {}
-      paint();
-    });
+    range.addEventListener("input", paint);
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       btn.textContent = t("depLoading");
       try {
-        data = await PollStore.departments(true);
+        data = await PollStore.departments(WORKLOAD[range.value]);
         paint();
         showFlash(t("depDone", { n: data.departments.length }), "success");
       } catch (e) {
@@ -555,7 +551,7 @@
     const total = await PollStore.totalBallots(allVotes);
     const ping = await PollStore.ping();
     // The results work without the departments too, so a failed read only leaves them empty.
-    const departments = await PollStore.departments().catch((e) => (console.warn("departments", e), { departments: [], at: 0 }));
+    const departments = await PollStore.departments().catch((e) => (console.warn("departments", e), { departments: [], min: 0, at: 0 }));
     const pollIds = Object.keys(cfg.TEAMS);
     const people = cfg.TEAMS[pollIds[0]].members;
     // Per poll: average percentile score (0..100) over the ballots that ranked the person.

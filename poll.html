@@ -445,6 +445,7 @@ body {
 .dept-head h3 { font-size: 1rem; }
 .dept-head small { display: block; color: var(--muted); font-weight: 400; }
 .dept-head .pill { white-space: nowrap; }
+.dept-vep { margin: 0 0 8px; font-size: .9rem; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
 .dept ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
 .dept li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
 .dept li b { white-space: nowrap; }
@@ -908,6 +909,7 @@ button, input, select, textarea { font-family: inherit; }
       depNoneLeft: "No department has that many hours.",
       depErr_not_configured: "Teamsite Pro is not connected yet: its MCP token is not set in Vercel.",
       depNoHours: "Teamsite Pro does not send hours yet, so the slider is off.",
+      depPending: "Press “Load departments” to apply.",
       depErr_unauthorized: "Teamsite Pro refused access: check the MCP token in Vercel.",
       depErr_unreachable: "Teamsite Pro did not answer. Try again a bit later.",
       depErr_bad_answer: "Teamsite Pro sent an answer without departments. The saved departments are unchanged.",
@@ -967,6 +969,7 @@ button, input, select, textarea { font-family: inherit; }
       depNoneLeft: "Tiek valandų neturi nė vienas skyrius.",
       depErr_not_configured: "Teamsite Pro dar neprijungtas: Vercel nenurodytas jo MCP raktas.",
       depNoHours: "Teamsite Pro dar nesiunčia valandų, todėl slankiklis išjungtas.",
+      depPending: "Paspauskite „Įkelti skyrius“, kad pritaikytumėte.",
       depErr_unauthorized: "Teamsite Pro nesuteikė prieigos: patikrinkite MCP raktą Vercel.",
       depErr_unreachable: "Teamsite Pro neatsakė. Pabandykite kiek vėliau.",
       depErr_bad_answer: "Teamsite Pro atsakyme nėra skyrių. Išsaugoti skyriai nepakeisti.",
@@ -1026,6 +1029,7 @@ button, input, select, textarea { font-family: inherit; }
       depNoneLeft: "Отделов с такой нагрузкой нет.",
       depErr_not_configured: "Teamsite Pro ещё не подключён: в Vercel не задан токен его MCP.",
       depNoHours: "Teamsite Pro пока не отдаёт часы, поэтому ползунок выключен.",
+      depPending: "Нажмите «Подгрузить отделы», чтобы применить.",
       depErr_unauthorized: "Teamsite Pro не пустил: проверьте токен MCP в Vercel.",
       depErr_unreachable: "Teamsite Pro не ответил. Попробуйте чуть позже.",
       depErr_bad_answer: "В ответе Teamsite Pro нет отделов. Сохранённые отделы не изменились.",
@@ -1085,6 +1089,7 @@ button, input, select, textarea { font-family: inherit; }
       depNoneLeft: "Мұндай жүктемесі бар бөлім жоқ.",
       depErr_not_configured: "Teamsite Pro әлі қосылмаған: Vercel-де оның MCP токені көрсетілмеген.",
       depNoHours: "Teamsite Pro әзірге сағаттарды жібермейді, сондықтан жүгірткі өшірулі.",
+      depPending: "Қолдану үшін «Бөлімдерді жүктеу» түймесін басыңыз.",
       depErr_unauthorized: "Teamsite Pro рұқсат бермеді: Vercel-дегі MCP токенін тексеріңіз.",
       depErr_unreachable: "Teamsite Pro жауап бермеді. Сәл кейінірек қайталап көріңіз.",
       depErr_bad_answer: "Teamsite Pro жауабында бөлімдер жоқ. Сақталған бөлімдер өзгерген жоқ.",
@@ -1462,9 +1467,13 @@ button, input, select, textarea { font-family: inherit; }
     localClear();
   }
 
-  // Departments from Teamsite Pro. sync = true asks Teamsite Pro again, otherwise the saved ones.
-  async function departments(sync) {
-    const { res, data } = await api("/api/departments", { method: sync ? "POST" : "GET", cache: "no-store", headers: adminHeaders() });
+  // Departments from Teamsite Pro: the saved ones, or, with a workload given, loaded again and saved with it.
+  async function departments(min) {
+    const { res, data } = await api("/api/departments", {
+      cache: "no-store",
+      headers: Object.assign({ "Content-Type": "application/json" }, adminHeaders()),
+      ...(min == null ? {} : { method: "POST", body: JSON.stringify({ min }) }),
+    });
     if (!res.ok || !data) {
       const e = new Error((data && data.error) || "api " + res.status);
       e.code = data && data.error;
@@ -2169,7 +2178,6 @@ button, input, select, textarea { font-family: inherit; }
   // ---------- Departments from Teamsite Pro ----------
   // Same slider as "Workload" in Teamsite Pro: hours per department, far left = all departments.
   const WORKLOAD = [0, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 40];
-  const WORKLOAD_KEY = "poll_workload";
 
   function departmentsHtml(list, min) {
     const names = Object.fromEntries(list.map((d) => [d.id, d.name]));
@@ -2179,6 +2187,7 @@ button, input, select, textarea { font-family: inherit; }
       .map(
         (d) => `<div class="dept">
           <div class="dept-head"><h3>${esc(d.name)}${names[d.parent] ? `<small>${esc(names[d.parent])}</small>` : ""}</h3>${d.hours == null ? "" : `<span class="pill">${t("depHours", { n: d.hours })}</span>`}</div>
+          ${d.vep ? `<p class="dept-vep">${esc(d.vep)}</p>` : ""}
           ${
             d.people.length
               ? `<ul>${d.people.map((p) => `<li><span>${esc(p.name)}</span>${p.hours == null ? "" : `<b>${t("depHours", { n: p.hours })}</b>`}</li>`).join("")}</ul>`
@@ -2190,8 +2199,7 @@ button, input, select, textarea { font-family: inherit; }
   }
 
   function initDepartments(box, data) {
-    let step = 0;
-    try { step = Math.max(0, WORKLOAD.indexOf(Number(localStorage.getItem(WORKLOAD_KEY)))); } catch (_) {}
+    const step = Math.max(0, WORKLOAD.indexOf(data.min));
     box.innerHTML = `
       <div class="dept-bar">
         <div class="dept-title"><strong>${t("depTitle")}</strong><p class="muted" data-info></p></div>
@@ -2217,18 +2225,15 @@ button, input, select, textarea { font-family: inherit; }
             a: data.departments.filter((d) => d.hours >= min).length,
             b: data.departments.length,
             at: new Date(data.at).toLocaleString(I18N.getLang()),
-          }) + (noHours ? ". " + t("depNoHours") : "")
+          }) + (noHours ? ". " + t("depNoHours") : min !== data.min ? ". " + t("depPending") : "")
         : t("depNever");
     };
-    range.addEventListener("input", () => {
-      try { localStorage.setItem(WORKLOAD_KEY, WORKLOAD[range.value]); } catch (_) {}
-      paint();
-    });
+    range.addEventListener("input", paint);
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       btn.textContent = t("depLoading");
       try {
-        data = await PollStore.departments(true);
+        data = await PollStore.departments(WORKLOAD[range.value]);
         paint();
         showFlash(t("depDone", { n: data.departments.length }), "success");
       } catch (e) {
@@ -2258,7 +2263,7 @@ button, input, select, textarea { font-family: inherit; }
     const total = await PollStore.totalBallots(allVotes);
     const ping = await PollStore.ping();
     // The results work without the departments too, so a failed read only leaves them empty.
-    const departments = await PollStore.departments().catch((e) => (console.warn("departments", e), { departments: [], at: 0 }));
+    const departments = await PollStore.departments().catch((e) => (console.warn("departments", e), { departments: [], min: 0, at: 0 }));
     const pollIds = Object.keys(cfg.TEAMS);
     const people = cfg.TEAMS[pollIds[0]].members;
     // Per poll: average percentile score (0..100) over the ballots that ranked the person.

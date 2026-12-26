@@ -434,6 +434,7 @@ body {
 .dept-head h3 { font-size: 1rem; }
 .dept-head small { display: block; color: var(--muted); font-weight: 400; }
 .dept-head .pill { white-space: nowrap; }
+.dept-vep { margin: 0 0 8px; font-size: .9rem; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
 .dept ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
 .dept li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
 .dept li b { white-space: nowrap; }
