@@ -475,10 +475,10 @@
     return shown
       .map(
         (d) => `<div class="dept">
-          <div class="dept-head"><h3>${esc(d.name)}${names[d.parent] ? `<small>${esc(names[d.parent])}</small>` : ""}</h3><span class="pill">${t("depHours", { n: d.hours })}</span></div>
+          <div class="dept-head"><h3>${esc(d.name)}${names[d.parent] ? `<small>${esc(names[d.parent])}</small>` : ""}</h3>${d.hours == null ? "" : `<span class="pill">${t("depHours", { n: d.hours })}</span>`}</div>
           ${
             d.people.length
-              ? `<ul>${d.people.map((p) => `<li><span>${esc(p.name)}</span><b>${t("depHours", { n: p.hours })}</b></li>`).join("")}</ul>`
+              ? `<ul>${d.people.map((p) => `<li><span>${esc(p.name)}</span>${p.hours == null ? "" : `<b>${t("depHours", { n: p.hours })}</b>`}</li>`).join("")}</ul>`
               : `<p class="muted">${t("depNobody")}</p>`
           }
         </div>`
@@ -501,7 +501,9 @@
     const range = box.querySelector("input");
     const btn = box.querySelector("button");
     const paint = () => {
-      const min = WORKLOAD[range.value];
+      const noHours = data.departments.some((d) => d.hours == null);
+      const min = noHours ? 0 : WORKLOAD[range.value];
+      range.disabled = noHours;
       const label = min ? t("depFrom", { n: min }) : t("depAll");
       range.style.setProperty("--fill", (100 * range.value) / range.max + "%");
       range.setAttribute("aria-valuetext", label);
@@ -512,7 +514,7 @@
             a: data.departments.filter((d) => d.hours >= min).length,
             b: data.departments.length,
             at: new Date(data.at).toLocaleString(I18N.getLang()),
-          })
+          }) + (noHours ? ". " + t("depNoHours") : "")
         : t("depNever");
     };
     range.addEventListener("input", () => {

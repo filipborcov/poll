@@ -417,6 +417,7 @@ body {
   cursor: pointer;
   outline-offset: 5px;
 }
+.workload input:disabled { opacity: .4; cursor: not-allowed; }
 .workload input::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 20px;

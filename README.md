@@ -46,9 +46,10 @@
 
 ## Отделы из Teamsite Pro
 
-Кнопка «Подгрузить отделы» в админке берёт отделы, людей и их часы из Teamsite Pro через MCP (Streamable HTTP):
-сервер голосования вызывает инструмент `get_departments` и ждёт в ответ
-`{departments: [{id, name, parent_id?, order?}], people: [{id, name}], assignments: [{department_id, person_id, hours, order?}]}`.
+Кнопка «Подгрузить отделы» в админке берёт отделы и людей Teamsite Pro через MCP-сервер админки Site.pro
+(Streamable HTTP), инструмент `list_team_members`: `{members: [{name, teams: [{id, hours}]}], teams: [{id, name, parentId}]}`.
+Поля `hours` (часы человека в этом отделе) там пока нет, его нужно добавить в Teamsite Pro. Без него отделы и люди
+показываются без часов, а ползунок выключен. Сохраняются только названия, имена и часы.
 Ползунок «Нагрузка» работает как Workload в Teamsite Pro: показывает отделы, где сумма часов людей самого отдела
 (без вложенных) не меньше выбранной. Отделы видит только админ; на само голосование они не влияют.
 
@@ -59,9 +60,8 @@
 | `TURSO_DATABASE_URL` (или с префиксом от интеграции, напр. `STORAGE_TURSO_DATABASE_URL`) | `libsql://<база>-<аккаунт>.turso.io` |
 | `TURSO_AUTH_TOKEN` | токен базы из Turso |
 | `CLICKUP_API_TOKEN` | необязательно: личный токен ClickUp (`pk_…`), включает автообновление людей |
-| `TEAMSITE_MCP_URL` | адрес MCP-сервера Teamsite Pro, нужен для кнопки «Подгрузить отделы» |
-| `TEAMSITE_MCP_TOKEN` | токен к нему (уходит как `Authorization: Bearer …`) |
-| `TEAMSITE_MCP_TOOL` | необязательно: имя инструмента, по умолчанию `get_departments` |
+| `TEAMSITE_MCP_TOKEN` | токен MCP-сервера Site.pro (уходит как `Authorization: Bearer …`), нужен для кнопки «Подгрузить отделы»; лучше с правом только на чтение команды |
+| `TEAMSITE_MCP_URL` | необязательно: другой адрес MCP, по умолчанию `https://site.pro/admin-mcp` |
 | `POLL_ADMIN_KEY` | длинный случайный ключ админа (в коде его нет) |
 | `POLL_ADMIN_IPS` | необязательно: IP через запятую, `*` = любой. По умолчанию `41.207.181.243` |
 

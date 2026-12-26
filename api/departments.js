@@ -2,17 +2,19 @@
 // GET  /api/departments -> {departments: [{id, name, parent, hours, people: [{name, hours}]}], at}, as saved last
 // POST /api/departments -> fetches them again from Teamsite Pro, saves them, and answers the same
 //
-// Vercel env: TEAMSITE_MCP_URL (MCP server address, Streamable HTTP), TEAMSITE_MCP_TOKEN (sent as a
-// Bearer token), TEAMSITE_MCP_TOOL (optional, the tool that returns the org chart).
-// The tool must return {departments: [{id, name, parent_id?, order?}], people: [{id, name}],
-// assignments: [{department_id, person_id, hours, order?}]}, as structuredContent or as JSON text.
+// Teamsite Pro's data comes through the Site.pro admin MCP server (Streamable HTTP), tool list_team_members:
+// {members: [{name, teams: [{id, hours?}]}], teams: [{id, name, parentId}]}. Without "hours" in the answer
+// the hours here are null: the departments are shown, but can't be filtered by workload.
+//
+// Vercel env: TEAMSITE_MCP_TOKEN (sent as a Bearer token), TEAMSITE_MCP_URL (optional, another address).
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 const { db, getMeta, cors, fail } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
 
 const TIMEOUT_MS = 8000;
-const TOOL = process.env.TEAMSITE_MCP_TOOL || "get_departments";
+const TOOL = "list_team_members";
+const MCP_URL = process.env.TEAMSITE_MCP_URL || "https://site.pro/admin-mcp";
 
 // Shown to the admin as a translated message; the details only go to the server log.
 class SyncError extends Error {
@@ -23,14 +25,13 @@ class SyncError extends Error {
 }
 
 async function fetchOrgChart() {
-  const url = process.env.TEAMSITE_MCP_URL;
-  if (!url) throw new SyncError("not_configured");
   const token = process.env.TEAMSITE_MCP_TOKEN;
+  if (!token) throw new SyncError("not_configured");
   const client = new Client({ name: "poll", version: "1.0.0" });
   let result;
   try {
-    const transport = new StreamableHTTPClientTransport(new URL(url), {
-      requestInit: token ? { headers: { Authorization: "Bearer " + token } } : {},
+    const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
+      requestInit: { headers: { Authorization: "Bearer " + token } },
     });
     await client.connect(transport, { timeout: TIMEOUT_MS });
     result = await client.callTool({ name: TOOL, arguments: {} }, undefined, { timeout: TIMEOUT_MS });
@@ -47,7 +48,7 @@ async function fetchOrgChart() {
     try { data = JSON.parse(text); } catch (_) {}
   }
   // An empty answer must not wipe the departments saved before.
-  if (!data || !["departments", "people", "assignments"].every((k) => Array.isArray(data[k])) || !data.departments.length) {
+  if (!data || !Array.isArray(data.members) || !Array.isArray(data.teams) || !data.teams.length) {
     throw new SyncError("bad_answer", "unexpected answer from " + TOOL);
   }
   return data;
@@ -60,23 +61,23 @@ function hoursOf(v) {
   const m = String(v == null ? "" : v).replace(",", ".").match(/-?\d+(?:\.\d+)?/);
   return m ? round(Number(m[0])) : 0;
 }
-const byOrder = (a, b) => (Number(a.order) || 0) - (Number(b.order) || 0);
 const clean = (s) => String(s || "").trim().slice(0, 80);
 
+// Only names and hours are kept; emails, phones and the rest of the answer are dropped.
 function build(data) {
-  const names = new Map(data.people.map((p) => [String(p.id), clean(p.name)]));
-  const departments = data.departments
+  const hasHours = data.members.some((m) => (m.teams || []).some((x) => "hours" in x));
+  const departments = data.teams
     .filter((d) => d && d.id != null && clean(d.name))
-    .sort(byOrder)
-    .map((d) => ({ id: String(d.id), name: clean(d.name), parent: d.parent_id == null ? "" : String(d.parent_id), hours: 0, people: [] }));
+    .map((d) => ({ id: String(d.id), name: clean(d.name), parent: d.parentId == null ? "" : String(d.parentId), hours: hasHours ? 0 : null, people: [] }));
   const byId = new Map(departments.map((d) => [d.id, d]));
-  for (const a of [...data.assignments].sort(byOrder)) {
-    const dep = byId.get(String(a.department_id));
-    const name = names.get(String(a.person_id));
-    if (!dep || !name) continue;
-    const hours = hoursOf(a.hours);
-    dep.people.push({ name, hours });
-    dep.hours = round(dep.hours + hours);
+  for (const m of data.members) {
+    for (const x of m.teams || []) {
+      const dep = byId.get(String(x.id));
+      if (!dep || !clean(m.name)) continue;
+      const hours = hasHours ? hoursOf(x.hours) : null;
+      dep.people.push({ name: clean(m.name), hours });
+      if (hasHours) dep.hours = round(dep.hours + hours);
+    }
   }
   return { departments, at: Date.now() };
 }
