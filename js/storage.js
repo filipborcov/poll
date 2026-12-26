@@ -314,6 +314,21 @@
     localClear();
   }
 
+  // Departments from Teamsite Pro: the saved ones, or, with a workload given, loaded again and saved with it.
+  async function departments(min) {
+    const { res, data } = await api("/api/departments", {
+      cache: "no-store",
+      headers: Object.assign({ "Content-Type": "application/json" }, adminHeaders()),
+      ...(min == null ? {} : { method: "POST", body: JSON.stringify({ min }) }),
+    });
+    if (!res.ok || !data) {
+      const e = new Error((data && data.error) || "api " + res.status);
+      e.code = data && data.error;
+      throw e;
+    }
+    return data;
+  }
+
   async function totalBallots(allVotes) {
     const teams = window.POLL_CONFIG.TEAMS || {};
     return (allVotes || (await loadVotes())).filter((v) => v.team_id in teams).length;
@@ -335,7 +350,7 @@
 
   window.PollStore = {
     loadPeople, room, roomAction, getAdminKey: () => adminKey,
-    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll,
+    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll, departments,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
     cacheGet: () => ({ votes: localGet() }),

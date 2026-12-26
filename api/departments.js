@@ -1,0 +1,112 @@
+// Departments from Teamsite Pro (the org chart app), with their people and hours. Admin only.
+// GET  /api/departments -> {departments: [{id, name, parent, vep, hours, people: [{id, name, hours}]}], min, at}, as saved last
+// POST /api/departments {min} -> fetches them again from Teamsite Pro, saves them, and answers the same.
+//   min = the workload picked on the slider: the departments in use are those with hours >= min (0 = all).
+//   All departments are saved, so the slider can also be moved back.
+//
+// Teamsite Pro answers GET /api/team/members with {data: {members: [{id, name, teams: [{id, hours}]}],
+// teams: [{id, name, parentId, vep}]}}. Without "hours" in the answer
+// the hours here are null: the departments are shown, but can't be filtered by workload.
+// vep = the department's valuable end product, a text. A numeric person id is the ClickUp user id.
+//
+// Vercel env: TEAMSITE_API_TOKEN = the read-only token set on team.site.pro as SITEPRO_TEAM_API_TOKEN;
+// TEAMSITE_API_URL (optional, another address).
+const { db, getMeta, cors, body, fail } = require("./_db");
+const { isAdmin, clientIp } = require("./_admin");
+
+const TIMEOUT_MS = 8000;
+const API_URL = process.env.TEAMSITE_API_URL || "https://team.site.pro/api/team/members";
+
+// Shown to the admin as a translated message; the details only go to the server log.
+class SyncError extends Error {
+  constructor(code, detail) {
+    super(detail || code);
+    this.code = code;
+  }
+}
+
+async function fetchOrgChart() {
+  const token = process.env.TEAMSITE_API_TOKEN;
+  if (!token) throw new SyncError("not_configured");
+  let r;
+  try {
+    // A redirect would lead to the sign-in page, so it is not followed.
+    r = await fetch(API_URL, {
+      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (e) {
+    throw new SyncError("unreachable", String((e && e.message) || e));
+  }
+  if (r.status === 401 || r.status === 403) throw new SyncError("unauthorized", "HTTP " + r.status);
+  if (!r.ok) throw new SyncError("unreachable", "HTTP " + r.status);
+  const { data } = (await r.json().catch(() => null)) || {};
+  // An empty answer must not wipe the departments saved before.
+  if (!data || !Array.isArray(data.members) || !Array.isArray(data.teams) || !data.teams.length) {
+    throw new SyncError("bad_answer", "unexpected answer from " + API_URL);
+  }
+  return data;
+}
+
+// Same rules as in Teamsite Pro: hours may be typed as "7,5" or "10 h", and a department's hours are the
+// sum for the people listed in that department itself, without the departments below it.
+const round = (n) => Math.round(n * 100) / 100;
+function hoursOf(v) {
+  const m = String(v == null ? "" : v).replace(",", ".").match(/-?\d+(?:\.\d+)?/);
+  return m ? round(Number(m[0])) : 0;
+}
+const clean = (s, max = 80) => String(s || "").trim().slice(0, max);
+
+// Only ids, names, hours and end products are kept; emails, phones and the rest of the answer are dropped.
+function build(data, min) {
+  const hasHours = data.members.some((m) => (m.teams || []).some((x) => "hours" in x));
+  const departments = data.teams
+    .filter((d) => d && d.id != null && clean(d.name))
+    .map((d) => ({ id: String(d.id), name: clean(d.name), parent: d.parentId == null ? "" : String(d.parentId), vep: clean(d.vep, 1000), hours: hasHours ? 0 : null, people: [] }));
+  const byId = new Map(departments.map((d) => [d.id, d]));
+  for (const m of data.members) {
+    for (const x of m.teams || []) {
+      const dep = byId.get(String(x.id));
+      if (!dep || !clean(m.name)) continue;
+      const hours = hasHours ? hoursOf(x.hours) : null;
+      dep.people.push({ id: String(m.id), name: clean(m.name), hours });
+      if (hasHours) dep.hours = round(dep.hours + hours);
+    }
+  }
+  return { departments, min: hasHours ? min : 0, at: Date.now() };
+}
+
+module.exports = async function handler(req, res) {
+  cors(res);
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "GET or POST only" });
+  try {
+    const c = await db();
+    const ok = isAdmin(req);
+    if (req.method === "POST") {
+      await c.execute({
+        sql: "INSERT INTO admin_log (ts, action, ip, ok) VALUES (?, 'departments', ?, ?)",
+        args: [Date.now(), clientIp(req), ok ? 1 : 0],
+      });
+    }
+    if (!ok) {
+      await new Promise((r) => setTimeout(r, 500)); // slow down key guessing
+      return res.status(403).json({ error: "forbidden" });
+    }
+    if (req.method === "GET") {
+      return res.status(200).json(JSON.parse(await getMeta(c, "departments", '{"departments":[],"min":0,"at":0}')));
+    }
+    const saved = build(await fetchOrgChart(), Math.max(0, Number(body(req).min) || 0));
+    await c.execute({
+      sql: "INSERT INTO meta (k, v) VALUES ('departments', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
+      args: [JSON.stringify(saved)],
+    });
+    return res.status(200).json(saved);
+  } catch (e) {
+    if (!(e instanceof SyncError)) return fail(res, e);
+    console.error("poll departments:", e.code, e.message);
+    return res.status(502).json({ error: e.code });
+  }
+};
