@@ -393,6 +393,55 @@ body {
   .reset-box { flex-direction: column; align-items: stretch; }
 }
 
+/* Departments from Teamsite Pro */
+.dept-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+.dept-bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.dept-title { flex: 1 1 220px; }
+.dept-bar .btn { flex: 0 0 auto; width: auto; }
+.dept-title .muted { margin-top: 4px; font-size: .9rem; }
+.workload { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
+.workload output { min-width: 5.5em; font-weight: 700; white-space: nowrap; }
+.workload input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 180px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--primary), var(--primary)) 0 / var(--fill, 0%) 100% no-repeat, var(--border);
+  cursor: pointer;
+  outline-offset: 5px;
+}
+.workload input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--primary);
+}
+.workload input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--primary); }
+.dept-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.dept-list:not(:empty) { margin-top: 16px; }
+.dept { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.dept-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.dept-head h3 { font-size: 1rem; }
+.dept-head small { display: block; color: var(--muted); font-weight: 400; }
+.dept-head .pill { white-space: nowrap; }
+.dept ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+.dept li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.dept li b { white-space: nowrap; }
+@media (max-width: 640px) {
+  .workload { flex: 1 1 100%; }
+  .workload input { flex: 1; min-width: 0; }
+  .dept-bar .btn { flex: 1 1 100%; }
+}
+
 /* Combined results table */
 .poll-desc { color: var(--text); opacity: .85; margin-bottom: .35rem; }
 .summary-card { margin-bottom: 1.25rem; }

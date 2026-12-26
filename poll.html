@@ -404,6 +404,55 @@ body {
   .reset-box { flex-direction: column; align-items: stretch; }
 }
 
+/* Departments from Teamsite Pro */
+.dept-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+.dept-bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.dept-title { flex: 1 1 220px; }
+.dept-bar .btn { flex: 0 0 auto; width: auto; }
+.dept-title .muted { margin-top: 4px; font-size: .9rem; }
+.workload { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
+.workload output { min-width: 5.5em; font-weight: 700; white-space: nowrap; }
+.workload input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 180px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--primary), var(--primary)) 0 / var(--fill, 0%) 100% no-repeat, var(--border);
+  cursor: pointer;
+  outline-offset: 5px;
+}
+.workload input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--primary);
+}
+.workload input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--primary); }
+.dept-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.dept-list:not(:empty) { margin-top: 16px; }
+.dept { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.dept-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.dept-head h3 { font-size: 1rem; }
+.dept-head small { display: block; color: var(--muted); font-weight: 400; }
+.dept-head .pill { white-space: nowrap; }
+.dept ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+.dept li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.dept li b { white-space: nowrap; }
+@media (max-width: 640px) {
+  .workload { flex: 1 1 100%; }
+  .workload input { flex: 1; min-width: 0; }
+  .dept-bar .btn { flex: 1 1 100%; }
+}
+
 /* Combined results table */
 .poll-desc { color: var(--text); opacity: .85; margin-bottom: .35rem; }
 .summary-card { margin-bottom: 1.25rem; }
@@ -844,6 +893,23 @@ button, input, select, textarea { font-family: inherit; }
       resetDone: "Poll reset. All votes deleted.", resetFailed: "Reset failed",
       errAlreadyDevice: "You have already voted in this poll from this device",
       errEmpty: "Empty ballot: place at least one person on the board", errSave: "Could not save ({s})",
+      depTitle: "Departments from Teamsite Pro",
+      depNever: "Not loaded yet.",
+      depInfo: "Shown: {a} of {b} · updated {at}",
+      depBtn: "Load departments",
+      depLoading: "Loading…",
+      depDone: "Departments loaded: {n}.",
+      depWorkload: "Workload",
+      depAll: "All",
+      depFrom: "from {n} h",
+      depHours: "{n} h",
+      depNobody: "Nobody in this department",
+      depNoneLeft: "No department has that many hours.",
+      depErr_not_configured: "Teamsite Pro is not connected yet: its MCP address is not set in Vercel.",
+      depErr_unauthorized: "Teamsite Pro refused access: check the MCP token in Vercel.",
+      depErr_unreachable: "Teamsite Pro did not answer. Try again a bit later.",
+      depErr_bad_answer: "Teamsite Pro sent an answer without departments. The saved departments are unchanged.",
+      depErr: "Could not load departments: {e}",
       polls: {
         speed: ["Speed at work", "Periodic updates, reaction to posts, fast answers to your questions, etc."],
         comm: ["Communication", "Nice, friendly, help as much as you ask, always ready for help."],
@@ -885,6 +951,23 @@ button, input, select, textarea { font-family: inherit; }
       resetDone: "Apklausa atstatyta. Visi balsai ištrinti.", resetFailed: "Atstatyti nepavyko",
       errAlreadyDevice: "Jūs jau balsavote šioje apklausoje iš šio įrenginio",
       errEmpty: "Tuščias biuletenis: padėkite į lauką bent vieną žmogų", errSave: "Nepavyko išsaugoti ({s})",
+      depTitle: "Skyriai iš Teamsite Pro",
+      depNever: "Dar neįkelta.",
+      depInfo: "Rodoma: {a} iš {b} · atnaujinta {at}",
+      depBtn: "Įkelti skyrius",
+      depLoading: "Kraunama…",
+      depDone: "Įkelta skyrių: {n}.",
+      depWorkload: "Krūvis",
+      depAll: "Visi",
+      depFrom: "nuo {n} val.",
+      depHours: "{n} val.",
+      depNobody: "Šiame skyriuje nieko nėra",
+      depNoneLeft: "Tiek valandų neturi nė vienas skyrius.",
+      depErr_not_configured: "Teamsite Pro dar neprijungtas: Vercel nenurodytas jo MCP adresas.",
+      depErr_unauthorized: "Teamsite Pro nesuteikė prieigos: patikrinkite MCP raktą Vercel.",
+      depErr_unreachable: "Teamsite Pro neatsakė. Pabandykite kiek vėliau.",
+      depErr_bad_answer: "Teamsite Pro atsakyme nėra skyrių. Išsaugoti skyriai nepakeisti.",
+      depErr: "Nepavyko įkelti skyrių: {e}",
       polls: {
         speed: ["Darbo greitis", "Reguliarūs atnaujinimai, reakcija į įrašus, greiti atsakymai į jūsų klausimus ir pan."],
         comm: ["Bendravimas", "Malonus, draugiškas, padeda tiek, kiek paprašai, visada pasiruošęs padėti."],
@@ -926,6 +1009,23 @@ button, input, select, textarea { font-family: inherit; }
       resetDone: "Голосование сброшено. Все голоса удалены.", resetFailed: "Сброс не удался",
       errAlreadyDevice: "Вы уже голосовали в этом опросе с этого устройства",
       errEmpty: "Пустой бюллетень: поставьте на поле хотя бы одного человека", errSave: "Не удалось сохранить ({s})",
+      depTitle: "Отделы из Teamsite Pro",
+      depNever: "Ещё не загружены.",
+      depInfo: "Показано: {a} из {b} · обновлено {at}",
+      depBtn: "Подгрузить отделы",
+      depLoading: "Загрузка…",
+      depDone: "Отделы загружены: {n}.",
+      depWorkload: "Нагрузка",
+      depAll: "Все",
+      depFrom: "от {n} ч",
+      depHours: "{n} ч",
+      depNobody: "В отделе никого нет",
+      depNoneLeft: "Отделов с такой нагрузкой нет.",
+      depErr_not_configured: "Teamsite Pro ещё не подключён: в Vercel не задан адрес его MCP.",
+      depErr_unauthorized: "Teamsite Pro не пустил: проверьте токен MCP в Vercel.",
+      depErr_unreachable: "Teamsite Pro не ответил. Попробуйте чуть позже.",
+      depErr_bad_answer: "В ответе Teamsite Pro нет отделов. Сохранённые отделы не изменились.",
+      depErr: "Не удалось загрузить отделы: {e}",
       polls: {
         speed: ["Скорость в работе", "Регулярные апдейты, реакция на сообщения, быстрые ответы на ваши вопросы и т.д."],
         comm: ["Коммуникация", "Приятный, дружелюбный, помогает столько, сколько попросишь, всегда готов помочь."],
@@ -967,6 +1067,23 @@ button, input, select, textarea { font-family: inherit; }
       resetDone: "Дауыс беру тазаланды. Барлық дауыстар өшірілді.", resetFailed: "Тазалау сәтсіз аяқталды",
       errAlreadyDevice: "Сіз бұл сауалнамада осы құрылғыдан дауыс бердіңіз",
       errEmpty: "Бос бюллетень: алаңға кемінде бір адамды қойыңыз", errSave: "Сақтау мүмкін болмады ({s})",
+      depTitle: "Teamsite Pro бөлімдері",
+      depNever: "Әлі жүктелмеген.",
+      depInfo: "Көрсетілген: {b} ішінен {a} · жаңартылды {at}",
+      depBtn: "Бөлімдерді жүктеу",
+      depLoading: "Жүктелуде…",
+      depDone: "Жүктелген бөлімдер: {n}.",
+      depWorkload: "Жүктеме",
+      depAll: "Барлығы",
+      depFrom: "{n} сағ бастап",
+      depHours: "{n} сағ",
+      depNobody: "Бұл бөлімде ешкім жоқ",
+      depNoneLeft: "Мұндай жүктемесі бар бөлім жоқ.",
+      depErr_not_configured: "Teamsite Pro әлі қосылмаған: Vercel-де оның MCP мекенжайы көрсетілмеген.",
+      depErr_unauthorized: "Teamsite Pro рұқсат бермеді: Vercel-дегі MCP токенін тексеріңіз.",
+      depErr_unreachable: "Teamsite Pro жауап бермеді. Сәл кейінірек қайталап көріңіз.",
+      depErr_bad_answer: "Teamsite Pro жауабында бөлімдер жоқ. Сақталған бөлімдер өзгерген жоқ.",
+      depErr: "Бөлімдерді жүктеу мүмкін болмады: {e}",
       polls: {
         speed: ["Жұмыс жылдамдығы", "Тұрақты жаңартулар, хабарламаларға жауап беру, сұрақтарыңызға жылдам жауаптар және т.б."],
         comm: ["Қарым-қатынас", "Сыпайы, мейірімді, сұрағаныңызша көмектеседі, әрқашан көмектесуге дайын."],
@@ -1340,6 +1457,17 @@ button, input, select, textarea { font-family: inherit; }
     localClear();
   }
 
+  // Departments from Teamsite Pro. sync = true asks Teamsite Pro again, otherwise the saved ones.
+  async function departments(sync) {
+    const { res, data } = await api("/api/departments", { method: sync ? "POST" : "GET", cache: "no-store", headers: adminHeaders() });
+    if (!res.ok || !data) {
+      const e = new Error((data && data.error) || "api " + res.status);
+      e.code = data && data.error;
+      throw e;
+    }
+    return data;
+  }
+
   async function totalBallots(allVotes) {
     const teams = window.POLL_CONFIG.TEAMS || {};
     return (allVotes || (await loadVotes())).filter((v) => v.team_id in teams).length;
@@ -1361,7 +1489,7 @@ button, input, select, textarea { font-family: inherit; }
 
   window.PollStore = {
     loadPeople, room, roomAction, getAdminKey: () => adminKey,
-    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll,
+    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll, departments,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
     cacheGet: () => ({ votes: localGet() }),
@@ -2033,6 +2161,79 @@ button, input, select, textarea { font-family: inherit; }
 
   const pluralVotes = (n) => I18N.votes(n);
 
+  // ---------- Departments from Teamsite Pro ----------
+  // Same slider as "Workload" in Teamsite Pro: hours per department, far left = all departments.
+  const WORKLOAD = [0, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 40];
+  const WORKLOAD_KEY = "poll_workload";
+
+  function departmentsHtml(list, min) {
+    const names = Object.fromEntries(list.map((d) => [d.id, d.name]));
+    const shown = list.filter((d) => d.hours >= min);
+    if (!shown.length) return list.length ? `<p class="empty">${t("depNoneLeft")}</p>` : "";
+    return shown
+      .map(
+        (d) => `<div class="dept">
+          <div class="dept-head"><h3>${esc(d.name)}${names[d.parent] ? `<small>${esc(names[d.parent])}</small>` : ""}</h3><span class="pill">${t("depHours", { n: d.hours })}</span></div>
+          ${
+            d.people.length
+              ? `<ul>${d.people.map((p) => `<li><span>${esc(p.name)}</span><b>${t("depHours", { n: p.hours })}</b></li>`).join("")}</ul>`
+              : `<p class="muted">${t("depNobody")}</p>`
+          }
+        </div>`
+      )
+      .join("");
+  }
+
+  function initDepartments(box, data) {
+    let step = 0;
+    try { step = Math.max(0, WORKLOAD.indexOf(Number(localStorage.getItem(WORKLOAD_KEY)))); } catch (_) {}
+    box.innerHTML = `
+      <div class="dept-bar">
+        <div class="dept-title"><strong>${t("depTitle")}</strong><p class="muted" data-info></p></div>
+        <label class="workload"><span>${t("depWorkload")}</span>
+          <input type="range" min="0" max="${WORKLOAD.length - 1}" step="1" value="${step}">
+          <output></output></label>
+        <button type="button" class="btn primary">${t("depBtn")}</button>
+      </div>
+      <div class="dept-list"></div>`;
+    const range = box.querySelector("input");
+    const btn = box.querySelector("button");
+    const paint = () => {
+      const min = WORKLOAD[range.value];
+      const label = min ? t("depFrom", { n: min }) : t("depAll");
+      range.style.setProperty("--fill", (100 * range.value) / range.max + "%");
+      range.setAttribute("aria-valuetext", label);
+      box.querySelector("output").textContent = label;
+      box.querySelector(".dept-list").innerHTML = departmentsHtml(data.departments, min);
+      box.querySelector("[data-info]").textContent = data.at
+        ? t("depInfo", {
+            a: data.departments.filter((d) => d.hours >= min).length,
+            b: data.departments.length,
+            at: new Date(data.at).toLocaleString(I18N.getLang()),
+          })
+        : t("depNever");
+    };
+    range.addEventListener("input", () => {
+      try { localStorage.setItem(WORKLOAD_KEY, WORKLOAD[range.value]); } catch (_) {}
+      paint();
+    });
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      btn.textContent = t("depLoading");
+      try {
+        data = await PollStore.departments(true);
+        paint();
+        showFlash(t("depDone", { n: data.departments.length }), "success");
+      } catch (e) {
+        const known = ["not_configured", "unauthorized", "unreachable", "bad_answer"].includes(e.code);
+        showFlash(known ? t("depErr_" + e.code) : t("depErr", { e: esc(e.message) }), "error");
+      }
+      btn.disabled = false;
+      btn.textContent = t("depBtn");
+    });
+    paint();
+  }
+
   async function renderAdmin(key) {
     if (!(await PollStore.isAdmin(key || PollStore.getAdminKey()))) {
       root.innerHTML = `
@@ -2049,6 +2250,8 @@ button, input, select, textarea { font-family: inherit; }
     const allVotes = await PollStore.loadVotes();
     const total = await PollStore.totalBallots(allVotes);
     const ping = await PollStore.ping();
+    // The results work without the departments too, so a failed read only leaves them empty.
+    const departments = await PollStore.departments().catch((e) => (console.warn("departments", e), { departments: [], at: 0 }));
     const pollIds = Object.keys(cfg.TEAMS);
     const people = cfg.TEAMS[pollIds[0]].members;
     // Per poll: average percentile score (0..100) over the ballots that ranked the person.
@@ -2154,6 +2357,8 @@ button, input, select, textarea { font-family: inherit; }
         <button type="button" class="btn danger big" id="btn-reset-main">${t("resetBtn")}</button>
       </div>
 
+      <section class="dept-box" id="departments"></section>
+
       ${summaryHtml}
       <div class="admin-grid">${cardsParts.join("")}</div>`;
 
@@ -2170,6 +2375,7 @@ button, input, select, textarea { font-family: inherit; }
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
+    initDepartments(document.getElementById("departments"), departments);
   }
 
   renderLangSwitch();

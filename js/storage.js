@@ -314,6 +314,17 @@
     localClear();
   }
 
+  // Departments from Teamsite Pro. sync = true asks Teamsite Pro again, otherwise the saved ones.
+  async function departments(sync) {
+    const { res, data } = await api("/api/departments", { method: sync ? "POST" : "GET", cache: "no-store", headers: adminHeaders() });
+    if (!res.ok || !data) {
+      const e = new Error((data && data.error) || "api " + res.status);
+      e.code = data && data.error;
+      throw e;
+    }
+    return data;
+  }
+
   async function totalBallots(allVotes) {
     const teams = window.POLL_CONFIG.TEAMS || {};
     return (allVotes || (await loadVotes())).filter((v) => v.team_id in teams).length;
@@ -335,7 +346,7 @@
 
   window.PollStore = {
     loadPeople, room, roomAction, getAdminKey: () => adminKey,
-    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll,
+    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll, departments,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
     cacheGet: () => ({ votes: localGet() }),

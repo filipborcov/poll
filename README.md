@@ -25,6 +25,7 @@
 - `GET  /api/room?device=…` — комната: стадия (`waiting`/`voting`), ники, счётчики «проголосовали»
 - `POST /api/room` — `join` / `leave`; админ: `start` / `stop` / `kick`
 - `GET  /api/people` — люди для голосования (список из ClickUp, см. ниже)
+- `GET  /api/departments` — сохранённые отделы с людьми и часами (админ); `POST` — подгрузить их заново из Teamsite Pro
 - `GET  /api/admin` — проверка ключа админа
 - `POST /api/reset` — новый раунд (админ). Голоса не удаляются, а переносятся в `votes_archive`;
   каждая попытка сброса пишется в `admin_log` (время, IP, успех).
@@ -43,6 +44,14 @@
 и с доски, и из результатов (их голоса остаются в базе, но не показываются). Правило: есть в ClickUp —
 есть в голосовании, нет в ClickUp — нет. Исключение: служебные аккаунты из `SKIP`.
 
+## Отделы из Teamsite Pro
+
+Кнопка «Подгрузить отделы» в админке берёт отделы, людей и их часы из Teamsite Pro через MCP (Streamable HTTP):
+сервер голосования вызывает инструмент `get_departments` и ждёт в ответ
+`{departments: [{id, name, parent_id?, order?}], people: [{id, name}], assignments: [{department_id, person_id, hours, order?}]}`.
+Ползунок «Нагрузка» работает как Workload в Teamsite Pro: показывает отделы, где сумма часов людей самого отдела
+(без вложенных) не меньше выбранной. Отделы видит только админ; на само голосование они не влияют.
+
 ## Переменные окружения в Vercel (Settings → Environment Variables)
 
 | Имя | Что это |
@@ -50,6 +59,9 @@
 | `TURSO_DATABASE_URL` (или с префиксом от интеграции, напр. `STORAGE_TURSO_DATABASE_URL`) | `libsql://<база>-<аккаунт>.turso.io` |
 | `TURSO_AUTH_TOKEN` | токен базы из Turso |
 | `CLICKUP_API_TOKEN` | необязательно: личный токен ClickUp (`pk_…`), включает автообновление людей |
+| `TEAMSITE_MCP_URL` | адрес MCP-сервера Teamsite Pro, нужен для кнопки «Подгрузить отделы» |
+| `TEAMSITE_MCP_TOKEN` | токен к нему (уходит как `Authorization: Bearer …`) |
+| `TEAMSITE_MCP_TOOL` | необязательно: имя инструмента, по умолчанию `get_departments` |
 | `POLL_ADMIN_KEY` | длинный случайный ключ админа (в коде его нет) |
 | `POLL_ADMIN_IPS` | необязательно: IP через запятую, `*` = любой. По умолчанию `41.207.181.243` |
 

@@ -463,6 +463,79 @@
 
   const pluralVotes = (n) => I18N.votes(n);
 
+  // ---------- Departments from Teamsite Pro ----------
+  // Same slider as "Workload" in Teamsite Pro: hours per department, far left = all departments.
+  const WORKLOAD = [0, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 40];
+  const WORKLOAD_KEY = "poll_workload";
+
+  function departmentsHtml(list, min) {
+    const names = Object.fromEntries(list.map((d) => [d.id, d.name]));
+    const shown = list.filter((d) => d.hours >= min);
+    if (!shown.length) return list.length ? `<p class="empty">${t("depNoneLeft")}</p>` : "";
+    return shown
+      .map(
+        (d) => `<div class="dept">
+          <div class="dept-head"><h3>${esc(d.name)}${names[d.parent] ? `<small>${esc(names[d.parent])}</small>` : ""}</h3><span class="pill">${t("depHours", { n: d.hours })}</span></div>
+          ${
+            d.people.length
+              ? `<ul>${d.people.map((p) => `<li><span>${esc(p.name)}</span><b>${t("depHours", { n: p.hours })}</b></li>`).join("")}</ul>`
+              : `<p class="muted">${t("depNobody")}</p>`
+          }
+        </div>`
+      )
+      .join("");
+  }
+
+  function initDepartments(box, data) {
+    let step = 0;
+    try { step = Math.max(0, WORKLOAD.indexOf(Number(localStorage.getItem(WORKLOAD_KEY)))); } catch (_) {}
+    box.innerHTML = `
+      <div class="dept-bar">
+        <div class="dept-title"><strong>${t("depTitle")}</strong><p class="muted" data-info></p></div>
+        <label class="workload"><span>${t("depWorkload")}</span>
+          <input type="range" min="0" max="${WORKLOAD.length - 1}" step="1" value="${step}">
+          <output></output></label>
+        <button type="button" class="btn primary">${t("depBtn")}</button>
+      </div>
+      <div class="dept-list"></div>`;
+    const range = box.querySelector("input");
+    const btn = box.querySelector("button");
+    const paint = () => {
+      const min = WORKLOAD[range.value];
+      const label = min ? t("depFrom", { n: min }) : t("depAll");
+      range.style.setProperty("--fill", (100 * range.value) / range.max + "%");
+      range.setAttribute("aria-valuetext", label);
+      box.querySelector("output").textContent = label;
+      box.querySelector(".dept-list").innerHTML = departmentsHtml(data.departments, min);
+      box.querySelector("[data-info]").textContent = data.at
+        ? t("depInfo", {
+            a: data.departments.filter((d) => d.hours >= min).length,
+            b: data.departments.length,
+            at: new Date(data.at).toLocaleString(I18N.getLang()),
+          })
+        : t("depNever");
+    };
+    range.addEventListener("input", () => {
+      try { localStorage.setItem(WORKLOAD_KEY, WORKLOAD[range.value]); } catch (_) {}
+      paint();
+    });
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      btn.textContent = t("depLoading");
+      try {
+        data = await PollStore.departments(true);
+        paint();
+        showFlash(t("depDone", { n: data.departments.length }), "success");
+      } catch (e) {
+        const known = ["not_configured", "unauthorized", "unreachable", "bad_answer"].includes(e.code);
+        showFlash(known ? t("depErr_" + e.code) : t("depErr", { e: esc(e.message) }), "error");
+      }
+      btn.disabled = false;
+      btn.textContent = t("depBtn");
+    });
+    paint();
+  }
+
   async function renderAdmin(key) {
     if (!(await PollStore.isAdmin(key || PollStore.getAdminKey()))) {
       root.innerHTML = `
@@ -479,6 +552,8 @@
     const allVotes = await PollStore.loadVotes();
     const total = await PollStore.totalBallots(allVotes);
     const ping = await PollStore.ping();
+    // The results work without the departments too, so a failed read only leaves them empty.
+    const departments = await PollStore.departments().catch((e) => (console.warn("departments", e), { departments: [], at: 0 }));
     const pollIds = Object.keys(cfg.TEAMS);
     const people = cfg.TEAMS[pollIds[0]].members;
     // Per poll: average percentile score (0..100) over the ballots that ranked the person.
@@ -584,6 +659,8 @@
         <button type="button" class="btn danger big" id="btn-reset-main">${t("resetBtn")}</button>
       </div>
 
+      <section class="dept-box" id="departments"></section>
+
       ${summaryHtml}
       <div class="admin-grid">${cardsParts.join("")}</div>`;
 
@@ -600,6 +677,7 @@
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
+    initDepartments(document.getElementById("departments"), departments);
   }
 
   renderLangSwitch();
