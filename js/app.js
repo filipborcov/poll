@@ -217,10 +217,12 @@
     const room = await PollStore.room();
     if (!room.me) return renderJoin(room);
     if (room.state === "waiting") return renderRoom(room);
+    if (room.version === 2) return Vote2.renderVoting(room);
     return renderPolls(room);
   }
 
   function renderJoin(room) {
+    Vote2.clearDrafts(); // not in the room: a new round, or never joined
     let saved = "";
     try { saved = localStorage.getItem(NICK_KEY) || ""; } catch (_) {}
     root.innerHTML = `
@@ -368,10 +370,12 @@
       route();
     } catch (err) {
       el.disabled = false;
-      showFlash(err.message, "error");
+      showFlash(err.code === "no_departments" ? t("errNoDepts") : err.message, "error");
     }
   }
   root.addEventListener("click", roomClick);
+
+  const Vote2 = initVote2({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml });
 
 
   async function renderVote(teamId) {
@@ -547,6 +551,7 @@
     document.title = t("resultsTitle") + " — " + cfg.TITLE;
     root.innerHTML = `<p style="color:#595959;text-align:center;padding:3rem">${t("loadingResults")}</p>`;
 
+    const room = await PollStore.room();
     const allVotes = await PollStore.loadVotes();
     const total = await PollStore.totalBallots(allVotes);
     const ping = await PollStore.ping();
@@ -641,13 +646,21 @@
         <a class="back" href="#/">${t("home")}</a>
         <h1>${t("results")}</h1>
         <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t("toRoom")}</a></p>
-        <p class="subtitle">${t("ballotsLine", { n: total })}</p>
+        ${room.version === 2 ? "" : `<p class="subtitle">${t("ballotsLine", { n: total })}</p>`}
         <p class="subtitle">${
           ping.ok
             ? t("dbOnlineBallots", { n: ping.count || 0 })
             : t("dbDownErr", { e: ping.error || "" })
         }</p>
       </header>
+
+      <section class="dept-box" id="version-box">
+        <strong>${t("verTitle")}</strong>
+        <div class="versions">
+          ${[1, 2].map((v) => `<label><input type="radio" name="version" value="${v}" ${room.version === v ? "checked" : ""} ${room.state === "voting" ? "disabled" : ""}><span>${t("ver" + v)}</span></label>`).join("")}
+        </div>
+        <p class="muted">${t(room.state === "voting" ? "verLocked" : "verDesc")}</p>
+      </section>
 
       <div class="reset-box">
         <div>
@@ -659,8 +672,8 @@
 
       <section class="dept-box" id="departments"></section>
 
-      ${summaryHtml}
-      <div class="admin-grid">${cardsParts.join("")}</div>`;
+      ${room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
+      <div class="admin-grid">${cardsParts.join("")}</div>`}`;
 
     async function doReset() {
       if (!confirm(t("resetConfirm"))) return;
@@ -675,6 +688,16 @@
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
+    document.getElementById("version-box").addEventListener("change", async (e) => {
+      let failed = "";
+      try {
+        await PollStore.roomAction("version", { version: Number(e.target.value) });
+      } catch (err) {
+        failed = err.code === "voting_open" ? t("verLocked") : err.message;
+      }
+      await renderAdmin(key);
+      if (failed) showFlash(failed, "error");
+    });
     initDepartments(document.getElementById("departments"), departments);
   }
 

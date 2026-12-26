@@ -418,7 +418,7 @@ body {
 .dept-title .muted { margin-top: 4px; font-size: .9rem; }
 .workload { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
 .workload output { min-width: 5.5em; font-weight: 700; white-space: nowrap; }
-.workload input {
+.workload input, .score input {
   -webkit-appearance: none;
   appearance: none;
   width: 180px;
@@ -428,8 +428,8 @@ body {
   cursor: pointer;
   outline-offset: 5px;
 }
-.workload input:disabled { opacity: .4; cursor: not-allowed; }
-.workload input::-webkit-slider-thumb {
+.workload input:disabled, .score input:disabled { opacity: .4; cursor: not-allowed; }
+.workload input::-webkit-slider-thumb, .score input::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 20px;
   height: 20px;
@@ -437,7 +437,7 @@ body {
   background: #fff;
   border: 2px solid var(--primary);
 }
-.workload input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--primary); }
+.workload input::-moz-range-thumb, .score input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--primary); }
 .dept-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .dept-list:not(:empty) { margin-top: 16px; }
 .dept { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
@@ -757,6 +757,62 @@ button, input, select, textarea { font-family: inherit; }
   body:not(.vote-mode) .page { padding-top: 3rem; }
 }
 
+/* Version 2: version picker, stages, 0-10 sliders */
+.versions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.versions label { flex: 1 1 260px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.versions label:has(:checked) { border-color: var(--primary); background: #FFF5F5; font-weight: 600; }
+.versions label:has(:disabled) { cursor: not-allowed; }
+.versions input { width: 18px; height: 18px; accent-color: var(--primary); flex: none; }
+
+.stages { list-style: none; display: flex; gap: 10px; margin: 0 0 14px; }
+.stages li { flex: 1; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); font-weight: 600; }
+.stages li b { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--border); }
+.stages li small { display: block; font-weight: 400; font-size: .8rem; }
+.stages li.now { border-color: var(--primary); color: var(--text); }
+.stages li.now b { background: var(--primary); color: #fff; }
+.stages li.past b { background: var(--success); color: #fff; }
+.page:has(.stages) { padding-top: 3.75rem; }
+
+.rate-hint { max-width: none; margin-bottom: 12px; }
+.rate { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.rate-head, .rate-row { display: grid; gap: 6px 24px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.rate-row:last-child { border-bottom: none; }
+.rate-1 .rate-head, .rate-1 .rate-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.3fr); }
+.rate-2 .rate-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); padding: 16px; }
+.rate-head { position: sticky; top: 0; z-index: 2; align-items: start; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; font-size: .95rem; }
+.rate-head small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.rate-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rate-who .avatar { width: 34px; height: 34px; font-size: .8rem; }
+.skip { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); cursor: pointer; }
+.skip input { width: 18px; height: 18px; accent-color: var(--primary); }
+.rate-dept h2 { font-size: 1.1rem; margin-bottom: 4px; overflow-wrap: anywhere; }
+.rate-dept p { font-size: .92rem; white-space: pre-line; overflow-wrap: anywhere; }
+.rate-dept small { display: block; color: var(--muted); }
+.score { display: flex; align-items: center; gap: 12px; }
+.score-label { display: none; }
+.score input { flex: 1; width: auto; min-width: 0; touch-action: pan-y; }
+.score output { width: 1.6em; text-align: right; font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.score.unset output { color: var(--muted); }
+.score.unset input::-webkit-slider-thumb { border-color: var(--silver); }
+.score.unset input::-moz-range-thumb { border-color: var(--silver); }
+.rate-row.skipped .score, .rate-row.skipped .rate-who { opacity: .4; }
+.rate-foot { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0; background: var(--bg); }
+.rate-foot .btn { width: auto; padding: .8rem 1.5rem; }
+
+.r2-info { font-size: .9rem; margin-bottom: 12px; }
+table.summary2 td { font-size: 1rem; }
+table.summary2 td small { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; }
+@media (max-width: 640px) {
+  .page:has(.stages) { padding-top: 3rem; }
+  .stages li { padding: 8px 10px; gap: 8px; }
+  .rate-head { display: none; }
+  .rate-1 .rate-row, .rate-2 .rate-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .rate-1 .score { flex-wrap: wrap; gap: 4px 12px; }
+  .rate-1 .score-label { display: block; flex: 0 0 100%; font-size: .88rem; }
+  .rate-foot { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
+  .rate-foot .btn { flex: 1 0 100%; max-width: none; }
+}
+
   </style>
 </head>
 <body>
@@ -914,6 +970,38 @@ button, input, select, textarea { font-family: inherit; }
       depErr_unreachable: "Teamsite Pro did not answer. Try again a bit later.",
       depErr_bad_answer: "Teamsite Pro sent an answer without departments. The saved departments are unchanged.",
       depErr: "Could not load departments: {e}",
+      verTitle: "How people vote",
+      verDesc: "Ballots of both versions are kept separately. Results below are for the selected version.",
+      verLocked: "Voting is open. To change the version, return everyone to the waiting room first.",
+      ver1: "Version 1: people on a 0–100 scale",
+      ver2: "Version 2: people, then departments",
+      errNoDepts: "There are no departments to vote on. Load them on the results page first.",
+      stage1: "People",
+      stage2: "Departments",
+      stageN: "Stage {n}",
+      s1: "Works at full capacity",
+      s2: "Helps others",
+      s3: "Departments",
+      s1Desc: "How close the person is to the most they can do.",
+      s2Desc: "Helps colleagues, improves the system, does more than assigned.",
+      p2Hint: "Give each person two scores from 0 to 10. If you don't know what someone did, tick the box.",
+      d2Hint: "Score each department from 0 to 10: how well it delivers its valuable final product.",
+      dontKnow: "I don't know what this person did",
+      vep: "Valuable final product",
+      noVep: "Valuable final product not specified",
+      next2: "Next: departments",
+      finish: "Finish voting",
+      need1: "Score at least one person.",
+      need1d: "Score at least one department.",
+      leftOut: "Without a full score: {n}. Missing scores will not be counted. Submit anyway?",
+      done2: "Thank you! You have voted for people and departments.",
+      waitOthers: "The admin will see the results.",
+      r2Title: "🏆 Results, version 2",
+      r2Scale: "score 1 × score 2 × score 3, up to 1000",
+      r2Info: "Scores 1 and 2 are the average of the votes. Score 3 is the average of the person's department scores, weighted by their hours there. The total is the three multiplied; without one of them there is no total.",
+      r2NoHours: "The departments came without hours, so score 3 and the total can't be calculated. Once Teamsite Pro sends hours, load the departments again.",
+      r2Unmatched: "In departments but not among the people in the vote: {names}",
+      r2Depts: "Department scores",
       polls: {
         speed: ["Speed at work", "Periodic updates, reaction to posts, fast answers to your questions, etc."],
         comm: ["Communication", "Nice, friendly, help as much as you ask, always ready for help."],
@@ -974,6 +1062,38 @@ button, input, select, textarea { font-family: inherit; }
       depErr_unreachable: "Teamsite Pro neatsakė. Pabandykite kiek vėliau.",
       depErr_bad_answer: "Teamsite Pro atsakyme nėra skyrių. Išsaugoti skyriai nepakeisti.",
       depErr: "Nepavyko įkelti skyrių: {e}",
+      verTitle: "Kaip žmonės balsuoja",
+      verDesc: "Abiejų versijų biuleteniai saugomi atskirai. Žemiau rodomi pasirinktos versijos rezultatai.",
+      verLocked: "Balsavimas vyksta. Norėdami pakeisti versiją, pirmiausia grąžinkite visus į laukimo kambarį.",
+      ver1: "1 versija: žmonės skalėje 0–100",
+      ver2: "2 versija: žmonės, tada skyriai",
+      errNoDepts: "Nėra skyrių balsavimui. Pirmiausia įkelkite juos rezultatų puslapyje.",
+      stage1: "Žmonės",
+      stage2: "Skyriai",
+      stageN: "{n} etapas",
+      s1: "Dirba visu pajėgumu",
+      s2: "Padeda kitiems",
+      s3: "Skyriai",
+      s1Desc: "Kiek žmogus išnaudoja savo galimybes.",
+      s2Desc: "Padeda kolegoms, gerina sistemą, daro daugiau, nei paskirta.",
+      p2Hint: "Kiekvienam žmogui skirkite du balus nuo 0 iki 10. Jei nežinote, ką žmogus veikė, pažymėkite langelį.",
+      d2Hint: "Įvertinkite kiekvieną skyrių nuo 0 iki 10: kaip gerai jis kuria savo vertingą galutinį produktą.",
+      dontKnow: "Nežinau, ką šis žmogus veikė",
+      vep: "Vertingas galutinis produktas",
+      noVep: "Vertingas galutinis produktas nenurodytas",
+      next2: "Toliau: skyriai",
+      finish: "Baigti balsavimą",
+      need1: "Įvertinkite bent vieną žmogų.",
+      need1d: "Įvertinkite bent vieną skyrių.",
+      leftOut: "Be pilno įvertinimo: {n}. Trūkstami balai nebus skaičiuojami. Vis tiek pateikti?",
+      done2: "Ačiū! Jūs balsavote už žmones ir skyrius.",
+      waitOthers: "Rezultatus matys administratorius.",
+      r2Title: "🏆 Rezultatai, 2 versija",
+      r2Scale: "1 balas × 2 balas × 3 balas, iki 1000",
+      r2Info: "1 ir 2 balai yra balsų vidurkis. 3 balas yra žmogaus skyrių balų vidurkis pagal jo valandas juose. Bendras rezultatas yra trijų balų sandauga; jei bent vieno trūksta, jo nėra.",
+      r2NoHours: "Skyriai gauti be valandų, todėl 3 balo ir bendro rezultato apskaičiuoti negalima. Kai Teamsite Pro siųs valandas, įkelkite skyrius iš naujo.",
+      r2Unmatched: "Yra skyriuose, bet ne tarp balsavimo žmonių: {names}",
+      r2Depts: "Skyrių balai",
       polls: {
         speed: ["Darbo greitis", "Reguliarūs atnaujinimai, reakcija į įrašus, greiti atsakymai į jūsų klausimus ir pan."],
         comm: ["Bendravimas", "Malonus, draugiškas, padeda tiek, kiek paprašai, visada pasiruošęs padėti."],
@@ -1034,6 +1154,38 @@ button, input, select, textarea { font-family: inherit; }
       depErr_unreachable: "Teamsite Pro не ответил. Попробуйте чуть позже.",
       depErr_bad_answer: "В ответе Teamsite Pro нет отделов. Сохранённые отделы не изменились.",
       depErr: "Не удалось загрузить отделы: {e}",
+      verTitle: "Как люди голосуют",
+      verDesc: "Бюллетени обеих версий хранятся отдельно. Ниже показаны результаты выбранной версии.",
+      verLocked: "Идёт голосование. Чтобы сменить версию, сначала верните всех в комнату ожидания.",
+      ver1: "Версия 1: люди на шкале 0–100",
+      ver2: "Версия 2: люди, потом отделы",
+      errNoDepts: "Нет отделов для голосования. Сначала подгрузите их на странице результатов.",
+      stage1: "Люди",
+      stage2: "Отделы",
+      stageN: "Этап {n}",
+      s1: "Работает на максимум",
+      s2: "Помогает другим",
+      s3: "Отделы",
+      s1Desc: "Насколько человек работает на максимум своих возможностей.",
+      s2Desc: "Помогает коллегам, улучшает систему, делает больше, чем назначено.",
+      p2Hint: "Поставьте каждому две оценки от 0 до 10. Если не знаете, чем человек занимался, поставьте галочку.",
+      d2Hint: "Оцените каждый отдел от 0 до 10: насколько хорошо он даёт свой ценный конечный продукт.",
+      dontKnow: "Не знаю, чем занимался этот человек",
+      vep: "Ценный конечный продукт",
+      noVep: "Ценный конечный продукт не указан",
+      next2: "Дальше: отделы",
+      finish: "Завершить голосование",
+      need1: "Оцените хотя бы одного человека.",
+      need1d: "Оцените хотя бы один отдел.",
+      leftOut: "Без полной оценки: {n}. Недостающие оценки не будут учтены. Всё равно отправить?",
+      done2: "Спасибо! Вы проголосовали за людей и за отделы.",
+      waitOthers: "Результаты увидит администратор.",
+      r2Title: "🏆 Результаты, версия 2",
+      r2Scale: "балл 1 × балл 2 × балл 3, до 1000",
+      r2Info: "Баллы 1 и 2 — среднее по голосам. Балл 3 — среднее оценок отделов человека с учётом его часов в каждом. Итог — произведение трёх баллов; если какого-то нет, итога тоже нет.",
+      r2NoHours: "Отделы пришли без часов, поэтому балл 3 и итог не посчитать. Когда Teamsite Pro начнёт отдавать часы, подгрузите отделы ещё раз.",
+      r2Unmatched: "Есть в отделах, но нет среди людей голосования: {names}",
+      r2Depts: "Оценки отделов",
       polls: {
         speed: ["Скорость в работе", "Регулярные апдейты, реакция на сообщения, быстрые ответы на ваши вопросы и т.д."],
         comm: ["Коммуникация", "Приятный, дружелюбный, помогает столько, сколько попросишь, всегда готов помочь."],
@@ -1094,6 +1246,38 @@ button, input, select, textarea { font-family: inherit; }
       depErr_unreachable: "Teamsite Pro жауап бермеді. Сәл кейінірек қайталап көріңіз.",
       depErr_bad_answer: "Teamsite Pro жауабында бөлімдер жоқ. Сақталған бөлімдер өзгерген жоқ.",
       depErr: "Бөлімдерді жүктеу мүмкін болмады: {e}",
+      verTitle: "Адамдар қалай дауыс береді",
+      verDesc: "Екі нұсқаның бюллетеньдері бөлек сақталады. Төменде таңдалған нұсқаның нәтижелері көрсетілген.",
+      verLocked: "Дауыс беру жүріп жатыр. Нұсқаны өзгерту үшін алдымен барлығын күту бөлмесіне қайтарыңыз.",
+      ver1: "1-нұсқа: адамдар 0–100 шкаласында",
+      ver2: "2-нұсқа: адамдар, содан кейін бөлімдер",
+      errNoDepts: "Дауыс беретін бөлімдер жоқ. Алдымен оларды нәтижелер бетінде жүктеңіз.",
+      stage1: "Адамдар",
+      stage2: "Бөлімдер",
+      stageN: "{n}-кезең",
+      s1: "Барынша жұмыс істейді",
+      s2: "Басқаларға көмектеседі",
+      s3: "Бөлімдер",
+      s1Desc: "Адам өз мүмкіндігінің қаншалықты шегінде жұмыс істейді.",
+      s2Desc: "Әріптестеріне көмектеседі, жүйені жақсартады, тапсырылғаннан артық жасайды.",
+      p2Hint: "Әр адамға 0-ден 10-ға дейін екі баға қойыңыз. Адамның немен айналысқанын білмесеңіз, белгі қойыңыз.",
+      d2Hint: "Әр бөлімді 0-ден 10-ға дейін бағалаңыз: ол өзінің құнды соңғы өнімін қаншалықты жақсы береді.",
+      dontKnow: "Бұл адамның немен айналысқанын білмеймін",
+      vep: "Құнды соңғы өнім",
+      noVep: "Құнды соңғы өнім көрсетілмеген",
+      next2: "Келесі: бөлімдер",
+      finish: "Дауыс беруді аяқтау",
+      need1: "Кемінде бір адамды бағалаңыз.",
+      need1d: "Кемінде бір бөлімді бағалаңыз.",
+      leftOut: "Толық бағасы жоқ: {n}. Жетіспейтін бағалар есептелмейді. Бәрібір жіберу керек пе?",
+      done2: "Рақмет! Сіз адамдарға және бөлімдерге дауыс бердіңіз.",
+      waitOthers: "Нәтижелерді әкімші көреді.",
+      r2Title: "🏆 Нәтижелер, 2-нұсқа",
+      r2Scale: "1-балл × 2-балл × 3-балл, 1000-ға дейін",
+      r2Info: "1 және 2-балл — дауыстардың орташасы. 3-балл — адам бөлімдері бағаларының ондағы сағаттарына қарай есептелген орташасы. Қорытынды — үш балдың көбейтіндісі; біреуі болмаса, қорытынды да жоқ.",
+      r2NoHours: "Бөлімдер сағатсыз келді, сондықтан 3-балл мен қорытындыны есептеу мүмкін емес. Teamsite Pro сағаттарды жібере бастағанда, бөлімдерді қайта жүктеңіз.",
+      r2Unmatched: "Бөлімдерде бар, бірақ дауыс берудегі адамдар арасында жоқ: {names}",
+      r2Depts: "Бөлімдер бағалары",
       polls: {
         speed: ["Жұмыс жылдамдығы", "Тұрақты жаңартулар, хабарламаларға жауап беру, сұрақтарыңызға жылдам жауаптар және т.б."],
         comm: ["Қарым-қатынас", "Сыпайы, мейірімді, сұрағаныңызша көмектеседі, әрқашан көмектесуге дайын."],
@@ -1300,14 +1484,34 @@ button, input, select, textarea { font-family: inherit; }
   }
 
   // scored: [{name, score}] from the board.
-  async function addVote(teamId, scored, voterName) {
+  function addVote(teamId, scored) {
+    return sendBallot(teamId, compact(scored));
+  }
+
+  // Version 2 ballots, see api/_score2.js for the format.
+  // scored: [{name, a, b}], each score 0..10 or null.
+  function addPeople2(scored) {
+    const v = (x) => (x == null ? "" : x);
+    const parts = scored
+      .filter((x) => x.a != null || x.b != null)
+      .map((x) => [window.POLL_CONFIG.ROSTER.indexOf(x.name), v(x.a) + "/" + v(x.b)])
+      .filter(([i]) => i >= 0)
+      .map((p) => p.join("="));
+    return sendBallot("people2", parts.length ? "p2:" + parts.join(",") : "");
+  }
+  // scored: [{id, a}]
+  function addDepts2(scored) {
+    const parts = scored.filter((x) => x.a != null).map((x) => encodeURIComponent(x.id) + "=" + x.a);
+    return sendBallot("depts2", parts.length ? "d2:" + parts.join(",") : "");
+  }
+
+  async function sendBallot(teamId, r) {
     const device = getDeviceId();
     if ((await mineSet()).has(teamId)) {
       const e = new Error(I18N.t("errAlreadyDevice"));
       e.code = "ALREADY";
       throw e;
     }
-    const r = compact(scored);
     if (!r) throw new Error(I18N.t("errEmpty"));
 
     const { res, data } = await api("/api/vote", {
@@ -1317,7 +1521,6 @@ button, input, select, textarea { font-family: inherit; }
         team_id: teamId,
         r: r,
         device: device,
-        name: voterName || "",
       }),
     });
 
@@ -1339,9 +1542,7 @@ button, input, select, textarea { font-family: inherit; }
     localAdd({
       team_id: teamId,
       r: r,
-      ranking: scored.map((x) => x.name),
       device: device,
-      name: voterName || "",
       ts: Date.now(),
     });
     return data;
@@ -1467,6 +1668,15 @@ button, input, select, textarea { font-family: inherit; }
     localClear();
   }
 
+  // Version 2: departments to vote on, and the admin's results.
+  async function getV2(query) {
+    const { res, data } = await api("/api/v2?" + query + "&_=" + Date.now(), { cache: "no-store", headers: adminHeaders() });
+    if (!res.ok || !data) throw new Error((data && data.message) || (data && data.error) || "api " + res.status);
+    return data;
+  }
+  const departments2 = async () => (await getV2("device=" + encodeURIComponent(getDeviceId()))).departments;
+  const results2 = () => getV2("results=1");
+
   // Departments from Teamsite Pro: the saved ones, or, with a workload given, loaded again and saved with it.
   async function departments(min) {
     const { res, data } = await api("/api/departments", {
@@ -1503,7 +1713,7 @@ button, input, select, textarea { font-family: inherit; }
 
   window.PollStore = {
     loadPeople, room, roomAction, getAdminKey: () => adminKey,
-    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll, departments,
+    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
     cacheGet: () => ({ votes: localGet() }),
@@ -1709,6 +1919,253 @@ button, input, select, textarea { font-family: inherit; }
 
   window.initBoard = initBoard;
   window.boardScoreFor = scoreFor;
+})();
+(function () {
+  // Version 2 of the poll: stage 1 rates people (two scores 0..10), stage 2 rates departments (one score).
+  // A slider that hasn't been touched is "not rated"; it is never counted as a number.
+  const DRAFT = "poll_v2_draft_";
+  const STAGES = ["people2", "depts2"];
+
+  window.initVote2 = function ({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml }) {
+    const t = I18N.t;
+    const cfg = window.POLL_CONFIG;
+
+    // Unsent scores survive a reload or a language switch: {order: [key], rows: {key: {a, b, skip}}}
+    function readDraft(stage) {
+      try {
+        const d = JSON.parse(sessionStorage.getItem(DRAFT + stage));
+        if (d && Array.isArray(d.order) && d.rows) return d;
+      } catch (_) {}
+      return { order: [], rows: {} };
+    }
+    function saveDraft(stage, d) {
+      try { sessionStorage.setItem(DRAFT + stage, JSON.stringify(d)); } catch (_) {}
+    }
+    function clearDrafts() {
+      try { STAGES.forEach((s) => sessionStorage.removeItem(DRAFT + s)); } catch (_) {}
+    }
+
+    function stepper(current) {
+      return `<ol class="stages">${[1, 2]
+        .map(
+          (n) => `<li class="${n < current ? "past" : n === current ? "now" : ""}" ${n === current ? 'aria-current="step"' : ""}>
+            <b>${n < current ? "✓" : n}</b><span><small>${t("stageN", { n })}</small>${t("stage" + n)}</span></li>`
+        )
+        .join("")}</ol>`;
+    }
+
+    const slider = (field, label, v) => `
+      <div class="score ${v == null ? "unset" : ""}"><span class="score-label">${label}</span>
+        <input type="range" min="0" max="10" step="1" data-field="${field}" value="${v == null ? 5 : v}" style="--fill:${v == null ? 0 : v * 10}%" aria-label="${esc(label)}">
+        <output>${v == null ? "–" : v}</output></div>`;
+
+    async function renderVoting(room) {
+      const voted = await PollStore.votedIds();
+      if (!voted.people2) return renderPeople(room);
+      if (!voted.depts2) return renderDepartments(room);
+      renderDone(room);
+    }
+
+    async function renderPeople(room) {
+      await PollStore.loadPeople();
+      const people = cfg.TEAMS.speed.members;
+      const draft = readDraft("people2");
+      // Shuffled once, so nobody gets an edge from their place in the list.
+      const fresh = people.filter((p) => !draft.order.includes(p));
+      for (let i = fresh.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
+      }
+      draft.order = draft.order.filter((p) => people.includes(p)).concat(fresh);
+      saveDraft("people2", draft);
+      renderStage(room, 1, {
+        draft,
+        fields: ["a", "b"],
+        head: `<div class="rate-head" aria-hidden="true"><span>${t("person")}</span>
+          ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}</div>`,
+        row: (name, d) => `
+          <div class="rate-who">${avatar(name)}<strong>${esc(name)}</strong></div>
+          ${slider("a", t("s1"), d.a)}${slider("b", t("s2"), d.b)}
+          <label class="skip"><input type="checkbox" data-skip ${d.skip ? "checked" : ""}><span>${t("dontKnow")}</span></label>`,
+        send: (rows) => PollStore.addPeople2(rows.map((x) => ({ name: x.key, a: x.a, b: x.b }))),
+      });
+    }
+
+    async function renderDepartments(room) {
+      const list = await PollStore.departments2();
+      const byId = Object.fromEntries(list.map((d) => [d.id, d]));
+      const draft = readDraft("depts2");
+      draft.order = list.map((d) => d.id);
+      renderStage(room, 2, {
+        draft,
+        fields: ["a"],
+        head: "",
+        row: (id, d) => {
+          const dep = byId[id];
+          return `<div class="rate-dept"><h2>${esc(dep.name)}</h2>
+              ${dep.vep ? `<p><small>${t("vep")}</small>${esc(dep.vep)}</p>` : `<p class="muted">${t("noVep")}</p>`}</div>
+            ${slider("a", dep.name, d.a)}`;
+        },
+        send: (rows) => PollStore.addDepts2(rows.map((x) => ({ id: x.key, a: x.a }))),
+      });
+    }
+
+    function renderStage(room, n, { draft, fields, head, row, send }) {
+      const team = STAGES[n - 1];
+      const of = (key) => draft.rows[key] || (draft.rows[key] = {});
+      // What counts: nothing for a person marked "don't know".
+      const rows = () => draft.order.map((key) => ({ key, ...(of(key).skip ? { skip: true } : of(key)) }));
+      const full = (x) => fields.every((f) => x[f] != null);
+
+      document.title = t("stage" + n) + " — " + cfg.TITLE;
+      root.innerHTML = `
+        <div id="flash" class="flash-wrap"></div>
+        ${stepper(n)}
+        <p class="subtitle rate-hint">${t(n === 1 ? "p2Hint" : "d2Hint")}</p>
+        <div class="rate rate-${n}">${head}
+          ${draft.order.map((key, i) => `<div class="rate-row ${of(key).skip ? "skipped" : ""}" data-i="${i}">${row(key, of(key))}</div>`).join("")}
+        </div>
+        ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}
+        <div class="rate-foot">
+          <span class="pill" id="rate-count"></span>
+          <span class="pill live" id="live-count"></span>
+          <button type="button" class="btn primary" id="rate-submit">${t(n === 1 ? "next2" : "finish")}</button>
+        </div>`;
+
+      const list = root.querySelector(".rate");
+      const count = () => {
+        const all = rows();
+        document.getElementById("rate-count").textContent = t("rated", { a: all.filter((x) => full(x) || x.skip).length, b: all.length });
+      };
+      const live = (r) => {
+        const el = document.getElementById("live-count");
+        if (el) el.textContent = t("votedOf", { a: r.voted[team] || 0, b: r.total });
+      };
+      count();
+      live(room);
+
+      const setScore = (input) => {
+        const d = of(draft.order[input.closest(".rate-row").dataset.i]);
+        if (d.skip) return;
+        const v = Number(input.value);
+        d[input.dataset.field] = v;
+        input.style.setProperty("--fill", v * 10 + "%");
+        input.parentElement.classList.remove("unset");
+        input.parentElement.querySelector("output").textContent = v;
+        saveDraft(team, draft);
+        count();
+      };
+      list.addEventListener("input", (e) => {
+        if (e.target.matches("[data-field]")) setScore(e.target);
+      });
+      // A click on the middle of an untouched slider is a 5, though the value doesn't change.
+      list.addEventListener("click", (e) => {
+        if (e.target.matches("input[data-field]")) setScore(e.target);
+      });
+      list.addEventListener("change", (e) => {
+        if (!e.target.matches("[data-skip]")) return;
+        const el = e.target.closest(".rate-row");
+        of(draft.order[el.dataset.i]).skip = e.target.checked;
+        el.classList.toggle("skipped", e.target.checked);
+        disableSkipped(el);
+        saveDraft(team, draft);
+        count();
+      });
+      const disableSkipped = (el) => el.querySelectorAll("[data-field]").forEach((x) => (x.disabled = el.classList.contains("skipped")));
+      list.querySelectorAll(".rate-row").forEach(disableSkipped);
+
+      const btn = document.getElementById("rate-submit");
+      btn.addEventListener("click", async () => {
+        const all = rows();
+        if (!all.some((x) => fields.some((f) => x[f] != null))) return showFlashTop(t(n === 1 ? "need1" : "need1d"));
+        const left = all.filter((x) => !x.skip && !full(x)).length;
+        if (left && !confirm(t("leftOut", { n: left }))) return;
+        btn.disabled = true;
+        btn.textContent = t("saving");
+        try {
+          await send(all);
+          try { sessionStorage.removeItem(DRAFT + team); } catch (_) {}
+        } catch (e) {
+          if (e.code !== "ALREADY") {
+            btn.disabled = false;
+            btn.textContent = t(n === 1 ? "next2" : "finish");
+            return showFlashTop(e.message || t("saveFailed"));
+          }
+          pushFlash(e.message, "warning");
+        }
+        await route();
+        window.scrollTo(0, 0);
+      });
+      watchRoom(room, live, 3000);
+    }
+
+    function showFlashTop(msg) {
+      showFlash(msg, "error");
+      window.scrollTo(0, 0);
+    }
+
+    function renderDone(room) {
+      document.title = cfg.TITLE;
+      const line = (r) => t("doneAll", { a: r.done_all, b: r.total });
+      root.innerHTML = `
+        <div id="flash" class="flash-wrap"></div>
+        ${stepper(3)}
+        <header class="hero"><h1>${t("done2")}</h1><p class="subtitle">${t("waitOthers")}</p>
+          <p style="margin-top:12px"><span class="pill live" id="done-all">${line(room)}</span></p></header>
+        ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
+      watchRoom(room, (next) => {
+        const el = document.getElementById("done-all");
+        if (el) el.textContent = line(next);
+      }, 3000);
+    }
+
+    // ---------- Results ----------
+    const num = (v, digits) => (v == null ? "—" : v.toLocaleString(I18N.getLang(), { maximumFractionDigits: digits }));
+
+    function resultsHtml(res) {
+      const cell = (s) => `<td>${num(s.score, 2)}<small>${I18N.votes(s.votes)}</small></td>`;
+      const parts = (s3) => s3.parts.map((x) => `<small>${esc(x.name)}: ${num(x.score, 2)} · ${t("depHours", { n: num(x.hours, 2) })}</small>`).join("");
+      return `
+        <section class="result-card summary-card">
+          <div class="result-head"><h2>${t("r2Title")}</h2><span class="pill">${t("r2Scale")}</span></div>
+          <p class="muted r2-info">${t("r2Info")}</p>
+          ${res.departments.length && !res.hours ? `<div class="note-banner">${t("r2NoHours")}</div>` : ""}
+          <div class="table-wrap"><table class="summary summary2">
+            <thead><tr><th>#</th><th class="l">${t("person")}</th>
+              <th>1. ${t("s1")}<br><small>${I18N.votes(res.ballots.people2)}</small></th>
+              <th>2. ${t("s2")}<br><small>${I18N.votes(res.ballots.people2)}</small></th>
+              <th>3. ${t("s3")}<br><small>${I18N.votes(res.ballots.depts2)}</small></th>
+              <th>${t("total")}<br><small>1 × 2 × 3</small></th></tr></thead>
+            <tbody>${res.people
+              .map(
+                (p, i) => `<tr class="${i < 3 && p.total != null ? "top top" + (i + 1) : ""}">
+                <td class="pl">${i + 1}</td>
+                <td class="l"><span class="who">${avatar(p.name)}${esc(p.name)}</span></td>
+                ${cell(p.s1)}${cell(p.s2)}<td>${num(p.s3.score, 2)}${parts(p.s3)}</td>
+                <td class="tot">${num(p.total, 1)}</td></tr>`
+              )
+              .join("")}</tbody>
+          </table></div>
+          ${res.unmatched.length ? `<p class="muted r2-info">${t("r2Unmatched", { names: esc(res.unmatched.join(", ")) })}</p>` : ""}
+        </section>
+        <section class="result-card">
+          <div class="result-head"><h2>${t("r2Depts")}</h2><span class="pill">${I18N.votes(res.ballots.depts2)}</span></div>
+          ${
+            res.departments.length
+              ? `<ol class="results-list">${res.departments
+                  .map(
+                    (d, i) => `<li class="result-row"><span class="r-place">${i + 1}</span><span class="r-name">${esc(d.name)}</span>
+                    <span class="r-pts"><strong>${num(d.score, 2)}</strong> <small>· ${I18N.votes(d.votes)}</small></span>
+                    <div class="r-bar-wrap"><div class="r-bar" style="width:${(d.score || 0) * 10}%"></div></div></li>`
+                  )
+                  .join("")}</ol>`
+              : `<p class="empty">${t("noVotesYet")}</p>`
+          }
+        </section>`;
+    }
+
+    return { renderVoting, resultsHtml, clearDrafts };
+  };
 })();
 (function () {
   const cfg = window.POLL_CONFIG;
@@ -1929,10 +2386,12 @@ button, input, select, textarea { font-family: inherit; }
     const room = await PollStore.room();
     if (!room.me) return renderJoin(room);
     if (room.state === "waiting") return renderRoom(room);
+    if (room.version === 2) return Vote2.renderVoting(room);
     return renderPolls(room);
   }
 
   function renderJoin(room) {
+    Vote2.clearDrafts(); // not in the room: a new round, or never joined
     let saved = "";
     try { saved = localStorage.getItem(NICK_KEY) || ""; } catch (_) {}
     root.innerHTML = `
@@ -2080,10 +2539,12 @@ button, input, select, textarea { font-family: inherit; }
       route();
     } catch (err) {
       el.disabled = false;
-      showFlash(err.message, "error");
+      showFlash(err.code === "no_departments" ? t("errNoDepts") : err.message, "error");
     }
   }
   root.addEventListener("click", roomClick);
+
+  const Vote2 = initVote2({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml });
 
 
   async function renderVote(teamId) {
@@ -2259,6 +2720,7 @@ button, input, select, textarea { font-family: inherit; }
     document.title = t("resultsTitle") + " — " + cfg.TITLE;
     root.innerHTML = `<p style="color:#595959;text-align:center;padding:3rem">${t("loadingResults")}</p>`;
 
+    const room = await PollStore.room();
     const allVotes = await PollStore.loadVotes();
     const total = await PollStore.totalBallots(allVotes);
     const ping = await PollStore.ping();
@@ -2353,13 +2815,21 @@ button, input, select, textarea { font-family: inherit; }
         <a class="back" href="#/">${t("home")}</a>
         <h1>${t("results")}</h1>
         <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t("toRoom")}</a></p>
-        <p class="subtitle">${t("ballotsLine", { n: total })}</p>
+        ${room.version === 2 ? "" : `<p class="subtitle">${t("ballotsLine", { n: total })}</p>`}
         <p class="subtitle">${
           ping.ok
             ? t("dbOnlineBallots", { n: ping.count || 0 })
             : t("dbDownErr", { e: ping.error || "" })
         }</p>
       </header>
+
+      <section class="dept-box" id="version-box">
+        <strong>${t("verTitle")}</strong>
+        <div class="versions">
+          ${[1, 2].map((v) => `<label><input type="radio" name="version" value="${v}" ${room.version === v ? "checked" : ""} ${room.state === "voting" ? "disabled" : ""}><span>${t("ver" + v)}</span></label>`).join("")}
+        </div>
+        <p class="muted">${t(room.state === "voting" ? "verLocked" : "verDesc")}</p>
+      </section>
 
       <div class="reset-box">
         <div>
@@ -2371,8 +2841,8 @@ button, input, select, textarea { font-family: inherit; }
 
       <section class="dept-box" id="departments"></section>
 
-      ${summaryHtml}
-      <div class="admin-grid">${cardsParts.join("")}</div>`;
+      ${room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
+      <div class="admin-grid">${cardsParts.join("")}</div>`}`;
 
     async function doReset() {
       if (!confirm(t("resetConfirm"))) return;
@@ -2387,6 +2857,16 @@ button, input, select, textarea { font-family: inherit; }
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
+    document.getElementById("version-box").addEventListener("change", async (e) => {
+      let failed = "";
+      try {
+        await PollStore.roomAction("version", { version: Number(e.target.value) });
+      } catch (err) {
+        failed = err.code === "voting_open" ? t("verLocked") : err.message;
+      }
+      await renderAdmin(key);
+      if (failed) showFlash(failed, "error");
+    });
     initDepartments(document.getElementById("departments"), departments);
   }
 
