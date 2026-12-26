@@ -1,11 +1,8 @@
 {
   "name": "poll",
   "private": true,
-  "engines": {
-    "node": ">=18"
-  },
+  "engines": { "node": ">=18" },
   "dependencies": {
-    "@libsql/client": "0.18.0",
-    "@modelcontextprotocol/sdk": "1.32.3"
+    "@libsql/client": "0.18.0"
   }
 }

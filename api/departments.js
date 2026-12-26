@@ -1,23 +1,21 @@
-// Departments from Teamsite Pro (the org chart app), with their people and hours, read over MCP. Admin only.
+// Departments from Teamsite Pro (the org chart app), with their people and hours. Admin only.
 // GET  /api/departments -> {departments: [{id, name, parent, vep, hours, people: [{id, name, hours}]}], min, at}, as saved last
 // POST /api/departments {min} -> fetches them again from Teamsite Pro, saves them, and answers the same.
 //   min = the workload picked on the slider: the departments in use are those with hours >= min (0 = all).
 //   All departments are saved, so the slider can also be moved back.
 //
-// Teamsite Pro's data comes through the Site.pro admin MCP server (Streamable HTTP), tool list_team_members:
-// {members: [{id, name, teams: [{id, hours?}]}], teams: [{id, name, parentId, vep?}]}. Without "hours" in the answer
+// Teamsite Pro answers GET /api/team/members with {data: {members: [{id, name, teams: [{id, hours}]}],
+// teams: [{id, name, parentId, vep}]}}. Without "hours" in the answer
 // the hours here are null: the departments are shown, but can't be filtered by workload.
 // vep = the department's valuable end product, a text. A numeric person id is the ClickUp user id.
 //
-// Vercel env: TEAMSITE_MCP_TOKEN (sent as a Bearer token), TEAMSITE_MCP_URL (optional, another address).
-const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
-const { StreamableHTTPClientTransport } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
+// Vercel env: TEAMSITE_API_TOKEN = the read-only token set on team.site.pro as SITEPRO_TEAM_API_TOKEN;
+// TEAMSITE_API_URL (optional, another address).
 const { db, getMeta, cors, body, fail } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
 
 const TIMEOUT_MS = 8000;
-const TOOL = "list_team_members";
-const MCP_URL = process.env.TEAMSITE_MCP_URL || "https://site.pro/admin-mcp";
+const API_URL = process.env.TEAMSITE_API_URL || "https://team.site.pro/api/team/members";
 
 // Shown to the admin as a translated message; the details only go to the server log.
 class SyncError extends Error {
@@ -28,31 +26,25 @@ class SyncError extends Error {
 }
 
 async function fetchOrgChart() {
-  const token = process.env.TEAMSITE_MCP_TOKEN;
+  const token = process.env.TEAMSITE_API_TOKEN;
   if (!token) throw new SyncError("not_configured");
-  const client = new Client({ name: "poll", version: "1.0.0" });
-  let result;
+  let r;
   try {
-    const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
-      requestInit: { headers: { Authorization: "Bearer " + token } },
+    // A redirect would lead to the sign-in page, so it is not followed.
+    r = await fetch(API_URL, {
+      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    await client.connect(transport, { timeout: TIMEOUT_MS });
-    result = await client.callTool({ name: TOOL, arguments: {} }, undefined, { timeout: TIMEOUT_MS });
   } catch (e) {
-    const denied = e && (e.code === 401 || e.code === 403 || /\b(401|403)\b|unauthori[sz]ed/i.test(String(e.message)));
-    throw new SyncError(denied ? "unauthorized" : "unreachable", String((e && e.message) || e));
-  } finally {
-    await client.close().catch(() => {});
+    throw new SyncError("unreachable", String((e && e.message) || e));
   }
-  const text = ((result.content || []).find((x) => x.type === "text") || {}).text || "";
-  if (result.isError) throw new SyncError("bad_answer", text);
-  let data = result.structuredContent;
-  if (!data) {
-    try { data = JSON.parse(text); } catch (_) {}
-  }
+  if (r.status === 401 || r.status === 403) throw new SyncError("unauthorized", "HTTP " + r.status);
+  if (!r.ok) throw new SyncError("unreachable", "HTTP " + r.status);
+  const { data } = (await r.json().catch(() => null)) || {};
   // An empty answer must not wipe the departments saved before.
   if (!data || !Array.isArray(data.members) || !Array.isArray(data.teams) || !data.teams.length) {
-    throw new SyncError("bad_answer", "unexpected answer from " + TOOL);
+    throw new SyncError("bad_answer", "unexpected answer from " + API_URL);
   }
   return data;
 }
