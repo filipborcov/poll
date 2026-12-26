@@ -1,12 +1,13 @@
 // Waiting room.
-// GET  /api/room?device=...  -> {state, participants: [{nick, me}], me, total, voted: {team: n}, done_all, admin}
+// GET  /api/room?device=...  -> {state, version, participants: [{nick, me}], me, total, voted: {team: n}, done_all, admin}
 // POST /api/room {action, ...}:
 //   join  {device, nick, agree: true}  enter the room (or change your nickname)
 //   leave {device}                     leave the room
 //   start | stop                       (admin) open voting for everyone / send everyone back to the room
+//   version {version: 1 | 2}           (admin) which poll people will get; not while voting is open
 //   kick  {nick}                       (admin) remove someone from the room
 // Nobody but the server ever sees device ids; the room only shows nicknames.
-const { db, cors, body, fail, TEAMS } = require("./_db");
+const { db, cors, body, fail, getMeta, POLLS, asVersion } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
 
 const NICK_MAX = 32;
@@ -19,22 +20,30 @@ function cleanNick(s) {
 }
 const nickKey = (n) => n.toLocaleLowerCase("en");
 
+const setMeta = (k, v) => ({
+  sql: "INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
+  args: [k, v],
+});
+
 async function roomState(c, device, admin) {
-  const [st, people, perTeam, done] = await c.batch(
+  const [st, ver, people, marks] = await c.batch(
     [
       "SELECT v FROM meta WHERE k = 'room_state'",
+      "SELECT v FROM meta WHERE k = 'poll_version'",
       "SELECT device, nick FROM participants ORDER BY joined_at, nick",
-      "SELECT team, COUNT(*) AS n FROM voted WHERE device IN (SELECT device FROM participants) GROUP BY team",
-      {
-        sql: `SELECT COUNT(*) AS n FROM (SELECT device FROM voted WHERE device IN (SELECT device FROM participants)
-              GROUP BY device HAVING COUNT(*) >= ?)`,
-        args: [TEAMS.length],
-      },
+      "SELECT device, team FROM voted WHERE device IN (SELECT device FROM participants)",
     ],
     "read"
   );
-  const voted = Object.fromEntries(TEAMS.map((t) => [t, 0]));
-  for (const r of perTeam.rows) if (r.team in voted) voted[r.team] = Number(r.n);
+  const version = asVersion(ver.rows.length && ver.rows[0].v);
+  const polls = POLLS[version];
+  const voted = Object.fromEntries(polls.map((t) => [t, 0]));
+  const perDevice = {};
+  for (const r of marks.rows) {
+    if (!(r.team in voted)) continue;
+    voted[r.team]++;
+    perDevice[r.device] = (perDevice[r.device] || 0) + 1;
+  }
   let me = null;
   const participants = people.rows.map((r) => {
     const mine = !!device && r.device === device;
@@ -43,11 +52,12 @@ async function roomState(c, device, admin) {
   });
   return {
     state: st.rows.length && st.rows[0].v === "voting" ? "voting" : "waiting",
+    version,
     participants,
     me,
     total: participants.length,
     voted,
-    done_all: Number(done.rows[0].n),
+    done_all: Object.values(perDevice).filter((n) => n === polls.length).length,
     admin,
   };
 }
@@ -92,7 +102,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json(await roomState(c, device, admin));
     }
 
-    if (action === "start" || action === "stop" || action === "kick") {
+    if (action === "start" || action === "stop" || action === "kick" || action === "version") {
       await c.execute({
         sql: "INSERT INTO admin_log (ts, action, ip, ok) VALUES (?, ?, ?, ?)",
         args: [Date.now(), "room:" + action, clientIp(req), admin ? 1 : 0],
@@ -103,11 +113,19 @@ module.exports = async function handler(req, res) {
       }
       if (action === "kick") {
         await c.execute({ sql: "DELETE FROM participants WHERE nick_key = ?", args: [nickKey(cleanNick(b.nick))] });
+      } else if (action === "version") {
+        if ((await getMeta(c, "room_state")) === "voting") return res.status(409).json({ error: "voting_open" });
+        await c.execute(setMeta("poll_version", String(asVersion(b.version))));
       } else {
-        await c.execute({
-          sql: "INSERT INTO meta (k, v) VALUES ('room_state', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
-          args: [action === "start" ? "voting" : "waiting"],
-        });
+        const stmts = [setMeta("room_state", action === "start" ? "voting" : "waiting")];
+        if (action === "start" && asVersion(await getMeta(c, "poll_version")) === 2) {
+          // The departments the admin's slider shows are the ones people vote on, fixed from here on.
+          const { departments, min } = JSON.parse(await getMeta(c, "departments", '{"departments":[],"min":0}'));
+          const open = departments.filter((d) => d.hours == null || d.hours >= (min || 0));
+          if (!open.length) return res.status(409).json({ error: "no_departments" });
+          stmts.push(setMeta("round2", JSON.stringify(open)));
+        }
+        await c.batch(stmts, "write");
       }
       return res.status(200).json(await roomState(c, device, admin));
     }

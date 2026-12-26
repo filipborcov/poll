@@ -101,6 +101,11 @@ async function sync(c) {
   if (stmts.length) await c.batch(stmts, "write");
 }
 
+async function listPeople(c) {
+  await setup(c);
+  return readPeople(c);
+}
+
 module.exports = async function handler(req, res) {
   cors(res);
   res.setHeader("Cache-Control", "no-store");
@@ -127,3 +132,4 @@ module.exports = async function handler(req, res) {
     return fail(res, e);
   }
 };
+module.exports.listPeople = listPeople;

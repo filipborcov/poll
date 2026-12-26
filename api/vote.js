@@ -2,9 +2,11 @@
 // One vote per device per poll: the "voted" table enforces it. The ballot itself is stored
 // under a random id, so the database can't tell whose ballot is whose.
 const crypto = require("crypto");
-const { db, cors, body, fail, TEAMS } = require("./_db");
+const { db, cors, body, fail, POLLS, asVersion } = require("./_db");
+const { PEOPLE_BALLOT, DEPTS_BALLOT, deptIds } = require("./_score2");
 
-const BALLOT = /^v2:\d{1,2}=\d{1,3}(,\d{1,2}=\d{1,3})*$/; // "v2:" + "index=score" pairs
+const BALLOT = /^v2:\d{1,2}=\d{1,3}(,\d{1,2}=\d{1,3})*$/; // version 1: "v2:" + "index=score" pairs
+const FORMAT = { people2: PEOPLE_BALLOT, depts2: DEPTS_BALLOT }; // version 2, see _score2.js
 
 module.exports = async function handler(req, res) {
   cors(res);
@@ -15,17 +17,26 @@ module.exports = async function handler(req, res) {
     const team = String(b.team_id || "");
     const r = String(b.r || "");
     const device = String(b.device || "").slice(0, 80);
-    if (!TEAMS.includes(team) || !device) return res.status(400).json({ error: "need team_id and device" });
-    if (r.length > 2000 || !BALLOT.test(r)) return res.status(400).json({ error: "bad ranking" });
+    if (![...POLLS[1], ...POLLS[2]].includes(team) || !device) return res.status(400).json({ error: "need team_id and device" });
+    if (r.length > 10000 || !(FORMAT[team] || BALLOT).test(r)) return res.status(400).json({ error: "bad ranking" });
 
     const c = await db();
-    const [joined, st] = await c.batch(
-      [{ sql: "SELECT 1 FROM participants WHERE device = ?", args: [device] }, "SELECT v FROM meta WHERE k = 'room_state'"],
+    const [joined, st, ver, round] = await c.batch(
+      [{ sql: "SELECT 1 FROM participants WHERE device = ?", args: [device] }, "SELECT v FROM meta WHERE k = 'room_state'",
+        "SELECT v FROM meta WHERE k = 'poll_version'", "SELECT v FROM meta WHERE k = 'round2'"],
       "read"
     );
     if (!joined.rows.length) return res.status(403).json({ error: "not_joined", message: "Join the waiting room first" });
     if (!st.rows.length || st.rows[0].v !== "voting") {
       return res.status(403).json({ error: "not_started", message: "Voting has not started yet" });
+    }
+    if (!POLLS[asVersion(ver.rows.length && ver.rows[0].v)].includes(team)) {
+      return res.status(403).json({ error: "not_started", message: "This poll is not open" });
+    }
+    if (team === "depts2") {
+      const open = new Set(JSON.parse(round.rows.length ? round.rows[0].v : "[]").map((d) => d.id));
+      const ids = deptIds(r);
+      if (!ids || !ids.every((id) => open.has(id))) return res.status(400).json({ error: "bad ranking" });
     }
     try {
       // One transaction: if this device already voted here, the first insert fails and nothing is saved.
