@@ -1013,6 +1013,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       errEmpty: "Empty ballot: place at least one person on the board", errSave: "Could not save ({s})",
       depTitle: "Departments from Teamsite Pro",
       depNever: "Not loaded yet.",
+      depFileFirst: "Choose a file below first.",
       depInfo: "Shown: {a} of {b} · updated {at}",
       depBtn: "Load departments",
       depLoading: "Loading…",
@@ -1131,6 +1132,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       errEmpty: "Tuščias biuletenis: padėkite į lauką bent vieną žmogų", errSave: "Nepavyko išsaugoti ({s})",
       depTitle: "Skyriai iš Teamsite Pro",
       depNever: "Dar neįkelta.",
+      depFileFirst: "Pirmiausia žemiau pasirinkite failą.",
       depInfo: "Rodoma: {a} iš {b} · atnaujinta {at}",
       depBtn: "Įkelti skyrius",
       depLoading: "Kraunama…",
@@ -1246,6 +1248,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       errEmpty: "Пустой бюллетень: поставьте на поле хотя бы одного человека", errSave: "Не удалось сохранить ({s})",
       depTitle: "Отделы из Teamsite Pro",
       depNever: "Ещё не загружены.",
+      depFileFirst: "Сначала выбери файл ниже.",
       depInfo: "Показано: {a} из {b} · обновлено {at}",
       depBtn: "Подгрузить отделы",
       depLoading: "Загрузка…",
@@ -1361,6 +1364,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       errEmpty: "Бос бюллетень: алаңға кемінде бір адамды қойыңыз", errSave: "Сақтау мүмкін болмады ({s})",
       depTitle: "Teamsite Pro бөлімдері",
       depNever: "Әлі жүктелмеген.",
+      depFileFirst: "Алдымен төменнен файлды таңдаңыз.",
       depInfo: "Көрсетілген: {b} ішінен {a} · жаңартылды {at}",
       depBtn: "Бөлімдерді жүктеу",
       depLoading: "Жүктелуде…",
@@ -3023,7 +3027,11 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     const range = box.querySelector(".workload input");
     const btn = box.querySelector("button");
     const reset = box.querySelector(".dept-reset");
+    const token = data.token;
     const paint = () => {
+      // Without a token there is nothing to load until a file is chosen; after that the button applies the slider.
+      const nothing = token === false && !data.departments.length;
+      btn.disabled = nothing;
       reset.style.display = data.departments.length ? "" : "none";
       const noHours = data.departments.some((d) => d.hours == null);
       const min = noHours ? 0 : WORKLOAD[range.value];
@@ -3039,7 +3047,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
             b: data.departments.length,
             at: new Date(data.at).toLocaleString(I18N.getLang()),
           }) + (noHours ? ". " + t("depNoHours") : min !== data.min ? ". " + t("depPending") : "")
-        : t("depNever");
+        : t("depNever") + (nothing ? " " + t("depFileFirst") : "");
     };
     range.addEventListener("input", paint);
 

@@ -1,5 +1,6 @@
 // Departments from Teamsite Pro (the org chart app), with their people and hours. Admin only.
-// GET  /api/departments -> {departments: [{id, name, parent, vep, hours, people: [{id, name, hours}]}], min, at}, as saved last
+// GET  /api/departments -> {departments: [{id, name, parent, vep, hours, people: [{id, name, hours}]}], min, at, token}, as saved last
+//   token = whether Teamsite Pro can be asked directly; without it the departments come only from a pasted text or a file.
 // POST /api/departments {min} -> fetches them again from Teamsite Pro, saves them, and answers the same.
 //   With {members, teams} in the body these are used instead (the admin pasted the org chart by hand, see
 //   parseOrgChart in js/storage.js); people's tags are then saved too, for api/people.js.
@@ -103,7 +104,8 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ error: "forbidden" });
     }
     if (req.method === "GET") {
-      return res.status(200).json(JSON.parse(await getMeta(c, "departments", '{"departments":[],"min":0,"at":0}')));
+      const saved = JSON.parse(await getMeta(c, "departments", '{"departments":[],"min":0,"at":0}'));
+      return res.status(200).json({ ...saved, token: !!process.env.TEAMSITE_API_TOKEN });
     }
     const b = body(req);
     const min = Math.max(0, Number(b.min) || 0);
