@@ -16,6 +16,7 @@
 const { db, getMeta, cors, body, fail } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
 const { partTimeOf } = require("./_parttime");
+const { listPeople } = require("./people");
 
 const TIMEOUT_MS = 8000;
 const API_URL = process.env.TEAMSITE_API_URL || "https://team.site.pro/api/team/members";
@@ -106,6 +107,12 @@ module.exports = async function handler(req, res) {
     }
     const b = body(req);
     const pasted = b.members || b.teams ? checked(b) : null;
+    const partTime = pasted && partTimeOf(pasted.members);
+    if (pasted) {
+      // Teamsite Pro itself leaves out people who left ClickUp; the pasted chart still has them.
+      const here = new Set((await listPeople(c)).filter((p) => !p.gone).map((p) => String(p.cu)));
+      pasted.members = pasted.members.filter((m) => !/^\d+$/.test(String(m.id)) || here.has(String(m.id)));
+    }
     const min = Math.max(0, Number(b.min) || 0);
     const before = JSON.parse(await getMeta(c, "departments", "null"));
     // Without a token the pasted departments stay, and the button only applies the slider.
@@ -113,7 +120,6 @@ module.exports = async function handler(req, res) {
       !pasted && !process.env.TEAMSITE_API_TOKEN && before && before.departments.length
         ? { ...before, min }
         : build(pasted || (await fetchOrgChart()), min);
-    const partTime = pasted && partTimeOf(pasted.members);
     const put = (k, v) => ({
       sql: "INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
       args: [k, JSON.stringify(v)],

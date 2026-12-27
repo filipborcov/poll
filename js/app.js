@@ -547,7 +547,7 @@
       <details class="dept-paste" ${data.at ? "" : "open"}>
         <summary>${t("pasteTitle")}</summary>
         <ol>
-          <li><a href="https://team.site.pro/api/data" target="_blank" rel="noopener">${t("pasteOpen")}</a> ${t("pasteSignIn")}</li>
+          <li><a href="https://team.site.pro/api/data?_format=json" target="_blank" rel="noopener">${t("pasteOpen")}</a> ${t("pasteSignIn")}</li>
           <li>${t("pasteCopy")}</li>
           <li>${t("pasteHere")}</li>
         </ol>

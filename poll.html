@@ -1775,7 +1775,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   const departments2 = async () => (await getV2("device=" + encodeURIComponent(getDeviceId()))).departments;
   const results2 = () => getV2("results=1");
 
-  // The org chart as team.site.pro/api/data shows it to someone signed in there, copied by hand:
+  // The org chart as team.site.pro/api/data?_format=json shows it to someone signed in there, copied by hand:
   // {chart: [{id, name, parent_id, description = end product}], people: [{id, name, tags}],
   // assignments: [{department_id, person_id, hours}]}. Only what the poll needs leaves this browser.
   function parseOrgChart(text) {
@@ -1789,17 +1789,33 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         .parseFromString(String(html || "").replace(/<br\s*\/?>|<\/(p|div|li)>/gi, "\n"), "text/html")
         .body.textContent.trim();
     const hours = (v) => Number((String(v == null ? "" : v).replace(",", ".").match(/-?\d+(\.\d+)?/) || [0])[0]);
+    // Someone can be there twice: a card added by hand (it has the departments) and one from ClickUp, whose
+    // numeric id the poll knows. Count both as the ClickUp one, by email or, failing that, by a name used once.
+    const fromClickUp = raw.people.filter((p) => /^\d+$/.test(String(p.id)));
+    const key = (v) => String(v || "").trim().toLowerCase();
+    const realId = {};
+    for (const p of raw.people) {
+      realId[p.id] = String(p.id);
+      if (fromClickUp.includes(p)) continue;
+      const same = (f) => (key(p[f]) ? fromClickUp.filter((o) => key(o[f]) === key(p[f])) : []);
+      const hit = [same("email"), same("field_Email"), same("name")].find((l) => l.length === 1);
+      if (hit) realId[p.id] = String(hit[0].id);
+    }
     const of = {}; // person id -> department id -> hours; someone may be in a department twice, in two roles
     for (const a of raw.assignments) {
-      const mine = (of[a.person_id] = of[a.person_id] || {});
+      const id = realId[a.person_id];
+      if (!id) continue;
+      const mine = (of[id] = of[id] || {});
       mine[a.department_id] = (mine[a.department_id] || 0) + hours(a.hours);
     }
     return {
       teams: raw.chart.map((d) => ({ id: d.id, name: d.name, parentId: d.parent_id, vep: plain(d.description) })),
-      members: raw.people.map((p) => ({
+      members: raw.people.filter((p) => realId[p.id] === String(p.id)).map((p) => ({
         id: p.id,
         name: p.name,
-        tags: Array.isArray(p.tags) ? p.tags : String(p.tags || "").split(/[,;]/),
+        tags: raw.people
+          .filter((o) => realId[o.id] === String(p.id))
+          .flatMap((o) => (Array.isArray(o.tags) ? o.tags : String(o.tags || "").split(/[,;]/))),
         teams: Object.entries(of[p.id] || {}).map(([id, h]) => ({ id, hours: h })),
       })),
     };
@@ -2902,7 +2918,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       <details class="dept-paste" ${data.at ? "" : "open"}>
         <summary>${t("pasteTitle")}</summary>
         <ol>
-          <li><a href="https://team.site.pro/api/data" target="_blank" rel="noopener">${t("pasteOpen")}</a> ${t("pasteSignIn")}</li>
+          <li><a href="https://team.site.pro/api/data?_format=json" target="_blank" rel="noopener">${t("pasteOpen")}</a> ${t("pasteSignIn")}</li>
           <li>${t("pasteCopy")}</li>
           <li>${t("pasteHere")}</li>
         </ol>
