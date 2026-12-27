@@ -66,9 +66,12 @@ function results(people, departments, votes, ballots) {
   const byName = new Map(active.map((p) => [p.name, p]));
   const parts = new Map(active.map((p) => [p, []]));
   const unmatched = new Set();
+  const team = new Map(); // department -> its people with their hours there, most hours first
   for (const d of departments) {
+    team.set(d, []);
     for (const x of d.people) {
       const p = byCu.get(Number(x.id)) || byName.get(x.name);
+      team.get(d).push({ name: p ? p.name : x.name, hours: x.hours });
       if (!p) unmatched.add(x.name);
       else parts.get(p).push({ name: d.name, hours: x.hours, score: td.get(d.id).score });
     }
@@ -87,7 +90,7 @@ function results(people, departments, votes, ballots) {
   return {
     people: rows,
     departments: departments
-      .map((d) => ({ id: d.id, name: d.name, parent: d.parent, ...td.get(d.id) }))
+      .map((d) => ({ id: d.id, name: d.name, parent: d.parent, ...td.get(d.id), people: team.get(d).sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name)) }))
       .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name)),
     ballots,
     unmatched: [...unmatched].sort(),

@@ -858,3 +858,14 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 .group-votes p { margin: 4px 0; }
 .login-box .btn { width: auto; max-width: none; text-decoration: none; margin-top: 10px; display: inline-block; }
 .summary2 .tot .partial { color: var(--primary2); white-space: nowrap; }
+
+/* Version 2 results: the people of a department and their hours there */
+.r-team {
+  grid-column: 2 / 4;
+  display: flex; flex-wrap: wrap; gap: 6px 14px;
+  list-style: none; margin: 8px 0 2px; padding: 8px 0 0;
+  border-top: 1px solid var(--border);
+}
+.r-team li { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; color: var(--muted); }
+.r-team b { font-weight: 600; white-space: nowrap; }
+.r-team .avatar { width: 28px; height: 28px; font-size: .68rem; }
