@@ -773,7 +773,10 @@ button, input, select, textarea { font-family: inherit; }
 .versions input { width: 18px; height: 18px; accent-color: var(--primary); flex: none; }
 
 .stages { list-style: none; display: flex; gap: 10px; margin: 0 0 14px; }
-.stages li { flex: 1; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); font-weight: 600; }
+.stages li { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); font-weight: 600; }
+.stages li > * { display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; padding: 12px 16px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; }
+.stages button { cursor: pointer; }
+.stages button:hover { background: var(--bg2); }
 .stages li b { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--border); }
 .stages li small { display: block; font-weight: 400; font-size: .8rem; }
 .stages li.now { border-color: var(--primary); color: var(--text); }
@@ -786,7 +789,8 @@ button, input, select, textarea { font-family: inherit; }
 .rate-head, .rate-row { display: grid; gap: 6px 24px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .rate-row:last-child { border-bottom: none; }
 .rate-1 .rate-head, .rate-1 .rate-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.3fr); }
-.rate-2 .rate-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); padding: 8px 16px; }
+.rate-2 .rate-head, .rate-2 .rate-row { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 170px; }
+.rate-2 .rate-row { padding: 8px 16px; }
 .rate-head { position: sticky; top: 0; z-index: 2; align-items: start; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; font-size: .95rem; }
 .rate-head small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.3; }
 .rate-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -809,37 +813,22 @@ button, input, select, textarea { font-family: inherit; }
 .score input::-moz-range-thumb { border-color: var(--score); background: var(--score); }
 .score.unset input::-webkit-slider-thumb { background: #fff; }
 .score.unset input::-moz-range-thumb { background: #fff; }
-.rate-row.skipped .score, .rate-row.skipped .rate-who { opacity: .4; }
+.rate-row.skipped .score, .rate-row.skipped .rate-who, .rate-row.skipped .rate-dept { opacity: .4; }
 .rate-foot { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0; background: var(--bg); }
 .rate-foot .btn { width: auto; padding: .8rem 1.5rem; }
 
-/* On a computer a person is one line, at least 34px high and higher on a tall screen. */
+/* On a computer a person is one line. */
 @media (min-width: 641px) {
-  .page:has(.rate-1) { max-width: 1120px; padding-top: 10px; padding-bottom: 0; }
-  .page:has(.rate-1) .stages { margin: 0 190px 6px 0; }
-  .page:has(.rate-1) .stages li { padding-top: 3px; padding-bottom: 3px; }
-  .page:has(.rate-1) .stages b { width: 24px; height: 24px; font-size: .85rem; }
-  .page:has(.rate-1) .stages small { display: inline; margin-right: 8px; }
-  .page:has(.rate-1) .rate-hint { margin-bottom: 6px; font-size: .88rem; }
-  .rate-1 { --line: clamp(34px, calc(1.5 * (100vh - 201px) / var(--rows)), 40px); }
-  .rate-1 .rate-head, .rate-1 .rate-row { grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr) 130px; gap: 6px 14px; padding: 0 14px; }
-  .rate-1 .rate-head { padding: 5px 14px; font-size: .88rem; line-height: 1.25; }
-  .rate-1 .rate-head small { font-size: .75rem; line-height: 1.2; }
-  .rate-1 .rate-skip { font-size: .75rem; line-height: 1.2; color: var(--muted); text-align: center; }
-  .rate-1 .rate-row, .rate-1 .rate-group { box-sizing: border-box; height: var(--line); }
+  .page:has(.rate) { max-width: 1120px; }
+  .rate-1 .rate-head, .rate-1 .rate-row { grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr) 160px; gap: 6px 20px; }
+  .rate-skip { text-align: center; }
+  .rate-1 .rate-row { min-height: 52px; padding-top: 8px; padding-bottom: 8px; }
   .rate-1 .rate-row:hover { background: var(--bg2); }
-  .rate-1 .rate-group { padding: 0 14px; font-size: .88rem; }
-  .rate-1 .rate-who strong { font-size: .92rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rate-1 .rate-who .avatar { width: calc(var(--line) - 6px); height: calc(var(--line) - 6px); font-size: .62rem; }
-  .rate-1 .score { gap: 8px; }
-  .rate-1 .score output { font-size: 1rem; line-height: 1; text-align: center; }
-  .rate-1 .score input::-webkit-slider-thumb { width: 18px; height: 18px; }
-  .rate-1 .score input::-moz-range-thumb { width: 14px; height: 14px; }
-  .rate-1 .skip { grid-column: auto; justify-self: stretch; justify-content: center; height: 100%; }
-  .rate-1 .skip input { width: 16px; height: 16px; margin: 0; }
-  .rate-1 .skip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .page:has(.rate-1) .rate-foot { padding: 6px 0; }
-  .page:has(.rate-1) .rate-foot .btn { padding: .45rem 1.3rem; }
+  .rate-1 .rate-who strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rate-1 .score { gap: 10px; }
+  .rate-1 .score output { text-align: center; }
+  .rate .skip { grid-column: auto; justify-self: stretch; justify-content: center; align-self: stretch; }
+  .rate .skip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 .r2-info { font-size: .9rem; margin-bottom: 12px; }
@@ -847,13 +836,14 @@ table.summary2 td { font-size: 1rem; }
 table.summary2 td small { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; }
 @media (max-width: 640px) {
   .page:has(.stages) { padding-top: 3rem; }
-  .stages li { padding: 8px 10px; gap: 8px; }
+  .stages li > * { padding: 8px 10px; gap: 8px; }
   .rate-head { display: none; }
   .rate-1 .rate-row, .rate-2 .rate-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .rate-1 .score { flex-wrap: wrap; gap: 4px 12px; }
   .rate-1 .score-label { display: block; flex: 0 0 100%; font-size: .88rem; }
   .rate-foot { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
   .rate-foot .btn { flex: 1 0 100%; max-width: none; }
+  .rate-foot #rate-back { flex: none; padding: .5rem 1rem; }
 }
 
 /* Who has voted */

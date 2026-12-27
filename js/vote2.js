@@ -9,7 +9,9 @@
     const t = I18N.t;
     const cfg = window.POLL_CONFIG;
 
-    // Unsent scores survive a reload or a language switch: {order: [key], rows: {key: {a, b, skip}}}
+    // Unsent scores survive a reload or a language switch: {order: [key], rows: {key: {a, b, skip}}}.
+    // people2 also has next: true while the voter is in stage 2. Nothing is sent until they finish there,
+    // so they can go back and forth between the stages.
     function readDraft(stage) {
       try {
         const d = JSON.parse(sessionStorage.getItem(DRAFT + stage));
@@ -24,11 +26,12 @@
       try { STAGES.forEach((s) => sessionStorage.removeItem(DRAFT + s)); } catch (_) {}
     }
 
-    function stepper(current) {
+    // go = the other stage can be opened by a click on it.
+    function stepper(current, go) {
       return `<ol class="stages">${[1, 2]
         .map(
           (n) => `<li class="${n < current ? "past" : n === current ? "now" : ""}" ${n === current ? 'aria-current="step"' : ""}>
-            <b>${n < current ? "✓" : n}</b><span><small>${t("stageN", { n })}</small>${t("stage" + n)}</span></li>`
+            ${go && n !== current ? '<button type="button" data-go>' : "<div>"}<b>${n < current ? "✓" : n}</b><span><small>${t("stageN", { n })}</small>${t("stage" + n)}</span>${go && n !== current ? "</button>" : "</div>"}</li>`
         )
         .join("")}</ol>`;
     }
@@ -42,10 +45,13 @@
         <input type="range" min="0" max="10" step="1" data-field="${field}" value="${v == null ? 5 : v}" style="${look(v)}" aria-label="${esc(label)}">
         <output>${v == null ? "–" : v}</output></div>`;
 
+    const skipBox = (label, d) =>
+      `<label class="skip" title="${label}"><input type="checkbox" data-skip ${d.skip ? "checked" : ""}><span>${label}</span></label>`;
+
     async function renderVoting(room) {
       const voted = await PollStore.votedIds();
-      if (!voted.people2) return renderPeople(room);
-      if (!voted.depts2) return renderDepartments(room);
+      if (!voted.people2 && !readDraft("people2").next) return renderPeople(room);
+      if (!voted.depts2) return renderDepartments(room, voted.people2);
       renderDone(room);
     }
 
@@ -68,18 +74,31 @@
         draft,
         fields: ["a", "b"],
         head: `<div class="rate-head" aria-hidden="true"><span>${t("person")}</span>
-          ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}<span class="rate-skip">${t("dontKnow")}</span></div>`,
+          ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}<span class="rate-skip"><b>${t("dontKnow1")}</b><small>${t("dontKnow2")}</small></span></div>`,
         group: (name) => groupOf[name],
         row: (name, d) => `
           <div class="rate-who">${avatar(name)}<strong>${esc(name)}</strong></div>
           ${slider("a", t("s1"), d.a)}${slider("b", t("s2"), d.b)}
-          <label class="skip" title="${t("dontKnow")}"><input type="checkbox" data-skip ${d.skip ? "checked" : ""}><span>${t("dontKnow")}</span></label>`,
-        send: (rows) => PollStore.addPeople2(rows.map((x) => ({ name: x.key, a: x.a, b: x.b }))),
+          ${skipBox(t("dontKnow"), d)}`,
+        send: async (rows) => {
+          if ((await PollStore.departments2()).length) return saveDraft("people2", { ...draft, next: true });
+          // No departments in this vote: this is all there is to send.
+          await sendPeople(rows);
+          clearDrafts();
+        },
       });
     }
 
-    async function renderDepartments(room) {
+    const sendPeople = (rows) => PollStore.addPeople2(rows.map((x) => ({ name: x.key, a: x.a, b: x.b })));
+
+    // sent = the scores for people are already on the server, so there is no way back to them
+    async function renderDepartments(room, sent) {
       const list = await PollStore.departments2();
+      const back = () => saveDraft("people2", { ...readDraft("people2"), next: false });
+      if (!list.length && !sent) {
+        back();
+        return renderPeople(room);
+      }
       if (!list.length) return renderWait(room);
       const byId = Object.fromEntries(list.map((d) => [d.id, d]));
       const draft = readDraft("depts2");
@@ -87,21 +106,33 @@
       renderStage(room, 2, {
         draft,
         fields: ["a"],
-        head: "",
+        back: sent ? null : back,
+        head: `<div class="rate-head" aria-hidden="true"><span>${t("department")}</span><span></span>
+          <span class="rate-skip"><b>${t("dontKnow1")}</b><small>${t("dontKnowDept2")}</small></span></div>`,
         row: (id, d) => {
           const dep = byId[id];
           return `<div class="rate-dept"><h2>${esc(dep.name)}</h2>
               ${dep.vep ? `<p>${esc(dep.vep)}</p>` : ""}</div>
-            ${slider("a", dep.name, d.a)}`;
+            ${slider("a", dep.name, d.a)}${skipBox(t("dontKnowDept"), d)}`;
         },
-        send: (rows) => PollStore.addDepts2(rows.map((x) => ({ id: x.key, a: x.a }))),
+        send: async (rows) => {
+          if (!sent) {
+            await PollStore.loadPeople(); // a ballot stores the positions in today's list
+            const p = readDraft("people2");
+            await sendPeople(p.order.filter((key) => p.rows[key] && !p.rows[key].skip).map((key) => ({ key, ...p.rows[key] }))).catch((e) => {
+              if (e.code !== "ALREADY") throw e; // sent before, only the departments failed then
+            });
+          }
+          await PollStore.addDepts2(rows.map((x) => ({ id: x.key, a: x.a })));
+          clearDrafts();
+        },
       });
     }
 
-    function renderStage(room, n, { draft, fields, head, row, send, group }) {
+    function renderStage(room, n, { draft, fields, head, row, send, group, back }) {
       const team = STAGES[n - 1];
       const of = (key) => draft.rows[key] || (draft.rows[key] = {});
-      // What counts: nothing for a person marked "don't know".
+      // What counts: nothing for a person or department marked "don't know".
       const rows = () => draft.order.map((key) => ({ key, ...(of(key).skip ? { skip: true } : of(key)) }));
       // A heading before the first person of each category.
       const heading = (i) => {
@@ -114,14 +145,15 @@
       document.title = t("stage" + n) + " — " + cfg.TITLE;
       root.innerHTML = `
         <div id="flash" class="flash-wrap"></div>
-        ${stepper(n)}
+        ${stepper(n, n === 1 || back)}
         <p class="subtitle rate-hint">${t(n === 1 ? "p2Hint" : "d2Hint")}</p>
-        <div class="rate rate-${n}" style="--rows:${draft.order.length + GROUPS.filter((g) => group && draft.order.some((k) => group(k) === g)).length}">${head}
+        <div class="rate rate-${n}">${head}
           ${draft.order.map((key, i) => `${heading(i)}<div class="rate-row ${of(key).skip ? "skipped" : ""}" data-i="${i}">${row(key, of(key))}</div>`).join("")}
         </div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}
         <div class="rate-foot">
           <span class="pill" id="rate-count"></span>
+          ${back ? `<button type="button" class="btn secondary" id="rate-back">${t("back")}</button>` : ""}
           <button type="button" class="btn primary" id="rate-submit">${t(n === 1 ? "next2" : "finish")}</button>
         </div>`;
 
@@ -165,25 +197,34 @@
       const btn = document.getElementById("rate-submit");
       btn.addEventListener("click", async () => {
         const all = rows();
-        if (!all.some((x) => fields.some((f) => x[f] != null))) return showFlashTop(t(n === 1 ? "need1" : "need1d"));
+        const none = n === 2 && all.every((x) => x.skip); // knowing no department is an answer too
+        if (!none && !all.some((x) => fields.some((f) => x[f] != null))) return showFlashTop(t(n === 1 ? "need1" : "need1d"));
         const left = all.filter((x) => !x.skip && !full(x)).length;
         if (left && !confirm(t("leftOut", { n: left }))) return;
         btn.disabled = true;
         btn.textContent = t("saving");
         try {
           await send(all);
-          try { sessionStorage.removeItem(DRAFT + team); } catch (_) {}
         } catch (e) {
           if (e.code !== "ALREADY") {
             btn.disabled = false;
             btn.textContent = t(n === 1 ? "next2" : "finish");
             return showFlashTop(e.message || t("saveFailed"));
           }
+          clearDrafts();
           pushFlash(e.message, "warning");
         }
         await route();
         window.scrollTo(0, 0);
       });
+      const goBack = async () => {
+        back();
+        await route();
+        window.scrollTo(0, 0);
+      };
+      const step = root.querySelector("[data-go]");
+      if (step) step.addEventListener("click", () => (n === 1 ? btn.click() : goBack()));
+      if (back) document.getElementById("rate-back").addEventListener("click", goBack);
       watchRoom(room, null, 3000);
     }
 

@@ -3,7 +3,7 @@
 // Ballots:
 //   people2  "p2:" + "index=a/b" pairs: a = works at full capacity, b = helps others, 0..10 each.
 //            Either may be empty (not rated); a person nobody rated isn't on the ballot at all.
-//   depts2   "d2:" + "id=score" pairs, the department id is URI-encoded.
+//   depts2   "d2:" + "id=score" pairs, the department id is URI-encoded. No pairs = the voter knows none of them.
 //
 // With the ClickUp login a people ballot (of either version) is stored as one row per rated person (splitPeople), each with a weight:
 // 2 when voter and person are in the same category, otherwise 1 (see vote.js). Without that login it is always 1.
@@ -11,10 +11,10 @@
 // Results per person: s1 and s2 are averages by that weight, (10·2 + 4·1) / 3 = 8; s3 is the average score of the person's departments,
 // weighted by the person's hours there; total = s1 * s2 * s3. A missing score makes the total missing too.
 const PEOPLE_BALLOT = /^p2:\d{1,3}=(?:(?:10|\d)\/(?:10|\d)?|\/(?:10|\d))(?:,\d{1,3}=(?:(?:10|\d)\/(?:10|\d)?|\/(?:10|\d)))*$/;
-const DEPTS_BALLOT = /^d2:[\w.!~*'()%-]+=(?:10|\d)(?:,[\w.!~*'()%-]+=(?:10|\d))*$/;
+const DEPTS_BALLOT = /^d2:(?:[\w.!~*'()%-]+=(?:10|\d)(?:,[\w.!~*'()%-]+=(?:10|\d))*)?$/;
 
 // "k=v,k=v" -> Map. A key written twice counts once.
-const pairs = (r) => new Map(r.slice(3).split(",").map((p) => p.split("=")));
+const pairs = (r) => new Map(r.slice(3).split(",").filter(Boolean).map((p) => p.split("=")));
 
 function deptIds(r) {
   try {

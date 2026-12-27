@@ -784,7 +784,10 @@ button, input, select, textarea { font-family: inherit; }
 .versions input { width: 18px; height: 18px; accent-color: var(--primary); flex: none; }
 
 .stages { list-style: none; display: flex; gap: 10px; margin: 0 0 14px; }
-.stages li { flex: 1; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); font-weight: 600; }
+.stages li { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted); font-weight: 600; }
+.stages li > * { display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; padding: 12px 16px; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; text-align: left; }
+.stages button { cursor: pointer; }
+.stages button:hover { background: var(--bg2); }
 .stages li b { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--border); }
 .stages li small { display: block; font-weight: 400; font-size: .8rem; }
 .stages li.now { border-color: var(--primary); color: var(--text); }
@@ -797,7 +800,8 @@ button, input, select, textarea { font-family: inherit; }
 .rate-head, .rate-row { display: grid; gap: 6px 24px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .rate-row:last-child { border-bottom: none; }
 .rate-1 .rate-head, .rate-1 .rate-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.3fr); }
-.rate-2 .rate-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); padding: 8px 16px; }
+.rate-2 .rate-head, .rate-2 .rate-row { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 170px; }
+.rate-2 .rate-row { padding: 8px 16px; }
 .rate-head { position: sticky; top: 0; z-index: 2; align-items: start; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; font-size: .95rem; }
 .rate-head small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.3; }
 .rate-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -820,37 +824,22 @@ button, input, select, textarea { font-family: inherit; }
 .score input::-moz-range-thumb { border-color: var(--score); background: var(--score); }
 .score.unset input::-webkit-slider-thumb { background: #fff; }
 .score.unset input::-moz-range-thumb { background: #fff; }
-.rate-row.skipped .score, .rate-row.skipped .rate-who { opacity: .4; }
+.rate-row.skipped .score, .rate-row.skipped .rate-who, .rate-row.skipped .rate-dept { opacity: .4; }
 .rate-foot { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0; background: var(--bg); }
 .rate-foot .btn { width: auto; padding: .8rem 1.5rem; }
 
-/* On a computer a person is one line, at least 34px high and higher on a tall screen. */
+/* On a computer a person is one line. */
 @media (min-width: 641px) {
-  .page:has(.rate-1) { max-width: 1120px; padding-top: 10px; padding-bottom: 0; }
-  .page:has(.rate-1) .stages { margin: 0 190px 6px 0; }
-  .page:has(.rate-1) .stages li { padding-top: 3px; padding-bottom: 3px; }
-  .page:has(.rate-1) .stages b { width: 24px; height: 24px; font-size: .85rem; }
-  .page:has(.rate-1) .stages small { display: inline; margin-right: 8px; }
-  .page:has(.rate-1) .rate-hint { margin-bottom: 6px; font-size: .88rem; }
-  .rate-1 { --line: clamp(34px, calc(1.5 * (100vh - 201px) / var(--rows)), 40px); }
-  .rate-1 .rate-head, .rate-1 .rate-row { grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr) 130px; gap: 6px 14px; padding: 0 14px; }
-  .rate-1 .rate-head { padding: 5px 14px; font-size: .88rem; line-height: 1.25; }
-  .rate-1 .rate-head small { font-size: .75rem; line-height: 1.2; }
-  .rate-1 .rate-skip { font-size: .75rem; line-height: 1.2; color: var(--muted); text-align: center; }
-  .rate-1 .rate-row, .rate-1 .rate-group { box-sizing: border-box; height: var(--line); }
+  .page:has(.rate) { max-width: 1120px; }
+  .rate-1 .rate-head, .rate-1 .rate-row { grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr) 160px; gap: 6px 20px; }
+  .rate-skip { text-align: center; }
+  .rate-1 .rate-row { min-height: 52px; padding-top: 8px; padding-bottom: 8px; }
   .rate-1 .rate-row:hover { background: var(--bg2); }
-  .rate-1 .rate-group { padding: 0 14px; font-size: .88rem; }
-  .rate-1 .rate-who strong { font-size: .92rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rate-1 .rate-who .avatar { width: calc(var(--line) - 6px); height: calc(var(--line) - 6px); font-size: .62rem; }
-  .rate-1 .score { gap: 8px; }
-  .rate-1 .score output { font-size: 1rem; line-height: 1; text-align: center; }
-  .rate-1 .score input::-webkit-slider-thumb { width: 18px; height: 18px; }
-  .rate-1 .score input::-moz-range-thumb { width: 14px; height: 14px; }
-  .rate-1 .skip { grid-column: auto; justify-self: stretch; justify-content: center; height: 100%; }
-  .rate-1 .skip input { width: 16px; height: 16px; margin: 0; }
-  .rate-1 .skip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .page:has(.rate-1) .rate-foot { padding: 6px 0; }
-  .page:has(.rate-1) .rate-foot .btn { padding: .45rem 1.3rem; }
+  .rate-1 .rate-who strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rate-1 .score { gap: 10px; }
+  .rate-1 .score output { text-align: center; }
+  .rate .skip { grid-column: auto; justify-self: stretch; justify-content: center; align-self: stretch; }
+  .rate .skip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 .r2-info { font-size: .9rem; margin-bottom: 12px; }
@@ -858,13 +847,14 @@ table.summary2 td { font-size: 1rem; }
 table.summary2 td small { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; }
 @media (max-width: 640px) {
   .page:has(.stages) { padding-top: 3rem; }
-  .stages li { padding: 8px 10px; gap: 8px; }
+  .stages li > * { padding: 8px 10px; gap: 8px; }
   .rate-head { display: none; }
   .rate-1 .rate-row, .rate-2 .rate-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .rate-1 .score { flex-wrap: wrap; gap: 4px 12px; }
   .rate-1 .score-label { display: block; flex: 0 0 100%; font-size: .88rem; }
   .rate-foot { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
   .rate-foot .btn { flex: 1 0 100%; max-width: none; }
+  .rate-foot #rate-back { flex: none; padding: .5rem 1rem; }
 }
 
 /* Who has voted */
@@ -1066,8 +1056,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       s1Desc: "How close the person is to the most they can do.",
       s2Desc: "Helps colleagues, improves the system, does more than assigned.",
       p2Hint: "Give each person two scores from 0 to 10. If you don't know what someone did, tick the box.",
-      d2Hint: "Score each department from 0 to 10: how well it delivers its valuable final product.",
+      d2Hint: "Score each department from 0 to 10: how well it delivers its valuable final product. If you don't know a department, tick the box.",
       dontKnow: "I don't know what this person did",
+      dontKnow1: "I don't know", dontKnow2: "what this person did",
+      department: "Department", dontKnowDept: "I don't know what this department does", dontKnowDept2: "what this department does",
       next2: "Next: departments",
       finish: "Finish voting",
       need1: "Score at least one person.",
@@ -1210,8 +1202,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       s1Desc: "Kiek žmogus išnaudoja savo galimybes.",
       s2Desc: "Padeda kolegoms, gerina sistemą, daro daugiau, nei paskirta.",
       p2Hint: "Kiekvienam žmogui skirkite du balus nuo 0 iki 10. Jei nežinote, ką žmogus veikė, pažymėkite langelį.",
-      d2Hint: "Įvertinkite kiekvieną skyrių nuo 0 iki 10: kaip gerai jis kuria savo vertingą galutinį produktą.",
+      d2Hint: "Įvertinkite kiekvieną skyrių nuo 0 iki 10: kaip gerai jis kuria savo vertingą galutinį produktą. Jei skyriaus nežinote, pažymėkite varnelę.",
       dontKnow: "Nežinau, ką šis žmogus veikė",
+      dontKnow1: "Nežinau", dontKnow2: "ką šis žmogus veikė",
+      department: "Skyrius", dontKnowDept: "Nežinau, ką šis skyrius daro", dontKnowDept2: "ką šis skyrius daro",
       next2: "Toliau: skyriai",
       finish: "Baigti balsavimą",
       need1: "Įvertinkite bent vieną žmogų.",
@@ -1351,8 +1345,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       s1Desc: "Насколько человек работает на максимум своих возможностей.",
       s2Desc: "Помогает коллегам, улучшает систему, делает больше, чем назначено.",
       p2Hint: "Поставьте каждому две оценки от 0 до 10. Если не знаете, чем человек занимался, поставьте галочку.",
-      d2Hint: "Оцените каждый отдел от 0 до 10: насколько хорошо он даёт свой ценный конечный продукт.",
+      d2Hint: "Оцените каждый отдел от 0 до 10: насколько хорошо он даёт свой ценный конечный продукт. Если не знаете, чем занимается отдел, поставьте галочку.",
       dontKnow: "Не знаю, чем занимался этот человек",
+      dontKnow1: "Не знаю", dontKnow2: "чем занимался этот человек",
+      department: "Отдел", dontKnowDept: "Не знаю, чем занимается этот отдел", dontKnowDept2: "чем занимается этот отдел",
       next2: "Дальше: отделы",
       finish: "Завершить голосование",
       need1: "Оцените хотя бы одного человека.",
@@ -1492,8 +1488,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       s1Desc: "Адам өз мүмкіндігінің қаншалықты шегінде жұмыс істейді.",
       s2Desc: "Әріптестеріне көмектеседі, жүйені жақсартады, тапсырылғаннан артық жасайды.",
       p2Hint: "Әр адамға 0-ден 10-ға дейін екі баға қойыңыз. Адамның немен айналысқанын білмесеңіз, белгі қойыңыз.",
-      d2Hint: "Әр бөлімді 0-ден 10-ға дейін бағалаңыз: ол өзінің құнды соңғы өнімін қаншалықты жақсы береді.",
+      d2Hint: "Әр бөлімді 0-ден 10-ға дейін бағалаңыз: ол өзінің құнды соңғы өнімін қаншалықты жақсы береді. Бөлімді білмесеңіз, белгі қойыңыз.",
       dontKnow: "Бұл адамның немен айналысқанын білмеймін",
+      dontKnow1: "Білмеймін", dontKnow2: "бұл адам немен айналысты",
+      department: "Бөлім", dontKnowDept: "Бұл бөлімнің немен айналысатынын білмеймін", dontKnowDept2: "бұл бөлім немен айналысады",
       next2: "Келесі: бөлімдер",
       finish: "Дауыс беруді аяқтау",
       need1: "Кемінде бір адамды бағалаңыз.",
@@ -1778,7 +1776,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   // scored: [{id, a}]
   function addDepts2(scored) {
     const parts = scored.filter((x) => x.a != null).map((x) => encodeURIComponent(x.id) + "=" + x.a);
-    return sendBallot("depts2", parts.length ? "d2:" + parts.join(",") : "");
+    return sendBallot("depts2", "d2:" + parts.join(","));
   }
 
   async function sendBallot(teamId, r) {
@@ -2262,7 +2260,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     const t = I18N.t;
     const cfg = window.POLL_CONFIG;
 
-    // Unsent scores survive a reload or a language switch: {order: [key], rows: {key: {a, b, skip}}}
+    // Unsent scores survive a reload or a language switch: {order: [key], rows: {key: {a, b, skip}}}.
+    // people2 also has next: true while the voter is in stage 2. Nothing is sent until they finish there,
+    // so they can go back and forth between the stages.
     function readDraft(stage) {
       try {
         const d = JSON.parse(sessionStorage.getItem(DRAFT + stage));
@@ -2277,11 +2277,12 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       try { STAGES.forEach((s) => sessionStorage.removeItem(DRAFT + s)); } catch (_) {}
     }
 
-    function stepper(current) {
+    // go = the other stage can be opened by a click on it.
+    function stepper(current, go) {
       return `<ol class="stages">${[1, 2]
         .map(
           (n) => `<li class="${n < current ? "past" : n === current ? "now" : ""}" ${n === current ? 'aria-current="step"' : ""}>
-            <b>${n < current ? "✓" : n}</b><span><small>${t("stageN", { n })}</small>${t("stage" + n)}</span></li>`
+            ${go && n !== current ? '<button type="button" data-go>' : "<div>"}<b>${n < current ? "✓" : n}</b><span><small>${t("stageN", { n })}</small>${t("stage" + n)}</span>${go && n !== current ? "</button>" : "</div>"}</li>`
         )
         .join("")}</ol>`;
     }
@@ -2295,10 +2296,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         <input type="range" min="0" max="10" step="1" data-field="${field}" value="${v == null ? 5 : v}" style="${look(v)}" aria-label="${esc(label)}">
         <output>${v == null ? "–" : v}</output></div>`;
 
+    const skipBox = (label, d) =>
+      `<label class="skip" title="${label}"><input type="checkbox" data-skip ${d.skip ? "checked" : ""}><span>${label}</span></label>`;
+
     async function renderVoting(room) {
       const voted = await PollStore.votedIds();
-      if (!voted.people2) return renderPeople(room);
-      if (!voted.depts2) return renderDepartments(room);
+      if (!voted.people2 && !readDraft("people2").next) return renderPeople(room);
+      if (!voted.depts2) return renderDepartments(room, voted.people2);
       renderDone(room);
     }
 
@@ -2321,18 +2325,31 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         draft,
         fields: ["a", "b"],
         head: `<div class="rate-head" aria-hidden="true"><span>${t("person")}</span>
-          ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}<span class="rate-skip">${t("dontKnow")}</span></div>`,
+          ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}<span class="rate-skip"><b>${t("dontKnow1")}</b><small>${t("dontKnow2")}</small></span></div>`,
         group: (name) => groupOf[name],
         row: (name, d) => `
           <div class="rate-who">${avatar(name)}<strong>${esc(name)}</strong></div>
           ${slider("a", t("s1"), d.a)}${slider("b", t("s2"), d.b)}
-          <label class="skip" title="${t("dontKnow")}"><input type="checkbox" data-skip ${d.skip ? "checked" : ""}><span>${t("dontKnow")}</span></label>`,
-        send: (rows) => PollStore.addPeople2(rows.map((x) => ({ name: x.key, a: x.a, b: x.b }))),
+          ${skipBox(t("dontKnow"), d)}`,
+        send: async (rows) => {
+          if ((await PollStore.departments2()).length) return saveDraft("people2", { ...draft, next: true });
+          // No departments in this vote: this is all there is to send.
+          await sendPeople(rows);
+          clearDrafts();
+        },
       });
     }
 
-    async function renderDepartments(room) {
+    const sendPeople = (rows) => PollStore.addPeople2(rows.map((x) => ({ name: x.key, a: x.a, b: x.b })));
+
+    // sent = the scores for people are already on the server, so there is no way back to them
+    async function renderDepartments(room, sent) {
       const list = await PollStore.departments2();
+      const back = () => saveDraft("people2", { ...readDraft("people2"), next: false });
+      if (!list.length && !sent) {
+        back();
+        return renderPeople(room);
+      }
       if (!list.length) return renderWait(room);
       const byId = Object.fromEntries(list.map((d) => [d.id, d]));
       const draft = readDraft("depts2");
@@ -2340,21 +2357,33 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       renderStage(room, 2, {
         draft,
         fields: ["a"],
-        head: "",
+        back: sent ? null : back,
+        head: `<div class="rate-head" aria-hidden="true"><span>${t("department")}</span><span></span>
+          <span class="rate-skip"><b>${t("dontKnow1")}</b><small>${t("dontKnowDept2")}</small></span></div>`,
         row: (id, d) => {
           const dep = byId[id];
           return `<div class="rate-dept"><h2>${esc(dep.name)}</h2>
               ${dep.vep ? `<p>${esc(dep.vep)}</p>` : ""}</div>
-            ${slider("a", dep.name, d.a)}`;
+            ${slider("a", dep.name, d.a)}${skipBox(t("dontKnowDept"), d)}`;
         },
-        send: (rows) => PollStore.addDepts2(rows.map((x) => ({ id: x.key, a: x.a }))),
+        send: async (rows) => {
+          if (!sent) {
+            await PollStore.loadPeople(); // a ballot stores the positions in today's list
+            const p = readDraft("people2");
+            await sendPeople(p.order.filter((key) => p.rows[key] && !p.rows[key].skip).map((key) => ({ key, ...p.rows[key] }))).catch((e) => {
+              if (e.code !== "ALREADY") throw e; // sent before, only the departments failed then
+            });
+          }
+          await PollStore.addDepts2(rows.map((x) => ({ id: x.key, a: x.a })));
+          clearDrafts();
+        },
       });
     }
 
-    function renderStage(room, n, { draft, fields, head, row, send, group }) {
+    function renderStage(room, n, { draft, fields, head, row, send, group, back }) {
       const team = STAGES[n - 1];
       const of = (key) => draft.rows[key] || (draft.rows[key] = {});
-      // What counts: nothing for a person marked "don't know".
+      // What counts: nothing for a person or department marked "don't know".
       const rows = () => draft.order.map((key) => ({ key, ...(of(key).skip ? { skip: true } : of(key)) }));
       // A heading before the first person of each category.
       const heading = (i) => {
@@ -2367,14 +2396,15 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       document.title = t("stage" + n) + " — " + cfg.TITLE;
       root.innerHTML = `
         <div id="flash" class="flash-wrap"></div>
-        ${stepper(n)}
+        ${stepper(n, n === 1 || back)}
         <p class="subtitle rate-hint">${t(n === 1 ? "p2Hint" : "d2Hint")}</p>
-        <div class="rate rate-${n}" style="--rows:${draft.order.length + GROUPS.filter((g) => group && draft.order.some((k) => group(k) === g)).length}">${head}
+        <div class="rate rate-${n}">${head}
           ${draft.order.map((key, i) => `${heading(i)}<div class="rate-row ${of(key).skip ? "skipped" : ""}" data-i="${i}">${row(key, of(key))}</div>`).join("")}
         </div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}
         <div class="rate-foot">
           <span class="pill" id="rate-count"></span>
+          ${back ? `<button type="button" class="btn secondary" id="rate-back">${t("back")}</button>` : ""}
           <button type="button" class="btn primary" id="rate-submit">${t(n === 1 ? "next2" : "finish")}</button>
         </div>`;
 
@@ -2418,25 +2448,34 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       const btn = document.getElementById("rate-submit");
       btn.addEventListener("click", async () => {
         const all = rows();
-        if (!all.some((x) => fields.some((f) => x[f] != null))) return showFlashTop(t(n === 1 ? "need1" : "need1d"));
+        const none = n === 2 && all.every((x) => x.skip); // knowing no department is an answer too
+        if (!none && !all.some((x) => fields.some((f) => x[f] != null))) return showFlashTop(t(n === 1 ? "need1" : "need1d"));
         const left = all.filter((x) => !x.skip && !full(x)).length;
         if (left && !confirm(t("leftOut", { n: left }))) return;
         btn.disabled = true;
         btn.textContent = t("saving");
         try {
           await send(all);
-          try { sessionStorage.removeItem(DRAFT + team); } catch (_) {}
         } catch (e) {
           if (e.code !== "ALREADY") {
             btn.disabled = false;
             btn.textContent = t(n === 1 ? "next2" : "finish");
             return showFlashTop(e.message || t("saveFailed"));
           }
+          clearDrafts();
           pushFlash(e.message, "warning");
         }
         await route();
         window.scrollTo(0, 0);
       });
+      const goBack = async () => {
+        back();
+        await route();
+        window.scrollTo(0, 0);
+      };
+      const step = root.querySelector("[data-go]");
+      if (step) step.addEventListener("click", () => (n === 1 ? btn.click() : goBack()));
+      if (back) document.getElementById("rate-back").addEventListener("click", goBack);
       watchRoom(room, null, 3000);
     }
 
