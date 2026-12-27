@@ -161,7 +161,7 @@
     if (!document.hidden && liveNow) liveNow();
   });
 
-  const modeOf = (room) => (!room.me ? "join " + room.login : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.state);
+  const modeOf = (room) => (!room.me ? "join " + room.login : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.finished ? "finished" : room.state);
 
   // Re-render when the room moves to another stage (e.g. the admin started the vote).
   function watchRoom(room, onSame, ms) {
@@ -169,7 +169,7 @@
     live(async () => {
       const next = await PollStore.room();
       if (modeOf(next) !== mode) {
-        if (mode === "waiting" && next.state === "voting") pushFlash(t("votingOpen"), "success");
+        if ((mode === "waiting" || mode === "finished") && next.state === "voting") pushFlash(t("votingOpen"), "success");
         return route();
       }
       if (onSame) onSame(next);
@@ -355,6 +355,7 @@
     shownRoom = room;
     showAdminLink(room.admin);
     if (!room.me) return room.login === "clickup" ? renderClickupJoin(room) : renderJoin(room);
+    if (room.finished) return renderFinished(room);
     if (room.state === "waiting") return renderRoom(room);
     if (room.version === 2) return Vote2.renderVoting(room);
     return renderPolls(room);
@@ -444,6 +445,19 @@
       ${roomPanelHtml(room)}
       <div class="room-foot"><button type="button" class="link-btn" id="btn-leave">${t("leave")}</button></div>`;
     watchRoom(room, updateRoomPanel, 2000);
+  }
+
+  // The admin has finished the vote. No results here: only the admin sees them.
+  function renderFinished(room) {
+    document.title = cfg.TITLE;
+    root.innerHTML = `
+      <div id="flash" class="flash-wrap"></div>
+      <header class="hero finished">
+        <h1>${t(room.me.done ? "thanksTitle" : "overTitle")}</h1>
+        <p class="subtitle">${t(room.me.done ? "thanksText" : "overText")}</p>
+      </header>
+      ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
+    watchRoom(room, updateRoomPanel, 3000);
   }
 
   async function renderPolls(room) {
@@ -836,7 +850,7 @@
                 return `<li class="result-row ${top}">
                   <span class="r-place">${item.place}</span>
                   <span class="r-name">${avatar(item.name)}${item.name}</span>
-                  <span class="r-pts"><strong>${fmt(item.score)}</strong> <small>· ${I18N.votes(item.votes)}</small></span>
+                  <span class="r-pts"><strong>${fmt(item.score)}</strong>${item.votes ? ` <small>· ${I18N.votes(item.votes)}</small>` : ""}</span>
                   <div class="r-bar-wrap"><div class="r-bar" style="width:${item.score || 0}%"></div></div>
                 </li>`;
               })

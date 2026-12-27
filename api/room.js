@@ -61,15 +61,16 @@ async function roomState(c, device, admin, login) {
       args: [now, device, now - 5000],
     });
   }
-  const [st, ver, people, marks, started, tested, round2] = await c.batch(
+  const [st, ver, people, marks, started, tested, round2, ended] = await c.batch(
     [
       "SELECT v FROM meta WHERE k = 'room_state'",
       "SELECT v FROM meta WHERE k = 'poll_version'",
-      { sql: `SELECT device, nick, grp, last_seen FROM participants WHERE (device LIKE '${PREFIX}%') = ? ORDER BY joined_at, nick`, args: [cu] },
+      { sql: `SELECT device, nick, grp, joined_at, last_seen FROM participants WHERE (device LIKE '${PREFIX}%') = ? ORDER BY joined_at, nick`, args: [cu] },
       { sql: `SELECT device, team FROM voted WHERE device IN (SELECT device FROM participants) AND (device LIKE '${PREFIX}%') = ?`, args: [cu] },
       "SELECT v FROM meta WHERE k = 'room_started_at'",
       "SELECT v FROM meta WHERE k = 'clickup_tested'",
       "SELECT v FROM meta WHERE k = 'round2'",
+      "SELECT v FROM meta WHERE k = 'room_finished_at'",
     ],
     "read"
   );
@@ -92,12 +93,18 @@ async function roomState(c, device, admin, login) {
   const roster = [];
   const state = st.rows.length && st.rows[0].v === "voting" ? "voting" : "waiting";
   const startedAt = started.rows.length ? Number(started.rows[0].v) || 0 : 0;
+  // Set by "stop" until the next start or reset: whoever was there then sees that the vote is over, not the waiting room.
+  const endedAt = state === "waiting" && ended.rows.length ? Number(ended.rows[0].v) || 0 : 0;
+  let finished = false;
   let me = null;
   let total = 0;
   const participants = [];
   for (const r of people.rows) {
     const mine = !!device && r.device === device;
-    if (mine) me = { nick: r.nick };
+    if (mine) {
+      me = { nick: r.nick, done: (perDevice[r.device] || 0) >= needed };
+      finished = !!endedAt && (!!perDevice[r.device] || Number(r.joined_at) < endedAt);
+    }
     const seen = mine ? now : Number(r.last_seen) || 0;
     const online = now - seen < ONLINE_MS;
     if (online) participants.push({ nick: r.nick, me: mine, ...(cu ? { group: groupOf.get(r.device) } : {}) });
@@ -110,6 +117,7 @@ async function roomState(c, device, admin, login) {
   }
   return {
     state,
+    finished,
     version,
     login,
     round: startedAt, // changes with every start, so open pages notice a quick stop and restart
@@ -199,17 +207,20 @@ module.exports = async function handler(req, res) {
       } else if (action === "version") {
         if ((await getMeta(c, "room_state")) === "voting") return res.status(409).json({ error: "voting_open" });
         if (await mixedVotes(c, asVersion(b.version), login)) return res.status(409).json({ error: "mixed" });
-        await c.execute(setMeta("poll_version", String(asVersion(b.version))));
+        await c.batch([setMeta("poll_version", String(asVersion(b.version))), setMeta("room_finished_at", "0")], "write");
       } else if (action === "login") {
         const next = asLogin(b.login);
         if ((await getMeta(c, "room_state")) === "voting") return res.status(409).json({ error: "voting_open" });
         // Switched on only after someone has really come through ClickUp, so nobody is locked out by a wrong key.
         if (next === "clickup" && !(configured() && (await getMeta(c, "clickup_tested")))) return res.status(409).json({ error: "not_tested" });
         if (await mixedVotes(c, asVersion(await getMeta(c, "poll_version")), next)) return res.status(409).json({ error: "mixed" });
-        await c.execute(setMeta("login_mode", next));
+        await c.batch([setMeta("login_mode", next), setMeta("room_finished_at", "0")], "write");
         return res.status(200).json(await roomState(c, voterId(req, b.device, next), admin, next));
       } else {
         const stmts = [setMeta("room_state", action === "start" ? "voting" : "waiting")];
+        if (action === "start") stmts.push(setMeta("room_finished_at", "0"));
+        // Pressing "stop" twice, or before any start, finishes nothing.
+        else if ((await getMeta(c, "room_state")) === "voting") stmts.push(setMeta("room_finished_at", String(Date.now())));
         if (action === "start") stmts.push(setMeta("room_started_at", String(Date.now())));
         if (action === "start" && login === "clickup") {
           // The tags may have been loaded after someone came in: the weights need today's categories.

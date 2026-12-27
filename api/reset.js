@@ -26,6 +26,7 @@ module.exports = async function handler(req, res) {
         "DELETE FROM voted",
         "DELETE FROM participants",
         "INSERT INTO meta (k, v) VALUES ('room_state', 'waiting') ON CONFLICT(k) DO UPDATE SET v = excluded.v",
+        "DELETE FROM meta WHERE k = 'room_finished_at'",
         { sql: "INSERT INTO meta (k, v) VALUES ('reset_at', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", args: [String(at)] },
       ],
       "write"
