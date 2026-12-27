@@ -747,6 +747,8 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 /* Version 2: version picker, stages, 0-10 sliders */
+.admin-only { flex: 1 1 100%; text-align: center; font-size: .9rem; margin-top: 10px; }
+.hero .btn.secondary { display: inline-block; text-decoration: none; margin: 0 2px 6px; }
 .room-admin-wrap .version-box, #room-admin .version-box { flex: 1 1 100%; margin-top: 16px; }
 .versions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .versions label { flex: 1 1 260px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
