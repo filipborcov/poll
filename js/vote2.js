@@ -33,9 +33,13 @@
         .join("")}</ol>`;
     }
 
+    // The higher the score, the greener: red up to 5, then orange and yellow, green from 9.
+    const COLORS = ["#b91c1c", "#c41f1f", "#cf2222", "#dc2626", "#e03322", "#e5451c", "#ea6a0c", "#e0a106", "#96b512", "#3f9b2f", "#15803d"];
+    const look = (v) => `--fill:${v == null ? 0 : v * 10}%;--score:${v == null ? "var(--silver)" : COLORS[v]}`;
+
     const slider = (field, label, v) => `
       <div class="score ${v == null ? "unset" : ""}"><span class="score-label">${label}</span>
-        <input type="range" min="0" max="10" step="1" data-field="${field}" value="${v == null ? 5 : v}" style="--fill:${v == null ? 0 : v * 10}%" aria-label="${esc(label)}">
+        <input type="range" min="0" max="10" step="1" data-field="${field}" value="${v == null ? 5 : v}" style="${look(v)}" aria-label="${esc(label)}">
         <output>${v == null ? "–" : v}</output></div>`;
 
     async function renderVoting(room) {
@@ -63,12 +67,12 @@
         draft,
         fields: ["a", "b"],
         head: `<div class="rate-head" aria-hidden="true"><span>${t("person")}</span>
-          ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}</div>`,
+          ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}<span class="rate-skip">${t("dontKnow")}</span></div>`,
         group: (name) => groupOf[name],
         row: (name, d) => `
           <div class="rate-who">${avatar(name)}<strong>${esc(name)}</strong></div>
           ${slider("a", t("s1"), d.a)}${slider("b", t("s2"), d.b)}
-          <label class="skip"><input type="checkbox" data-skip ${d.skip ? "checked" : ""}><span>${t("dontKnow")}</span></label>`,
+          <label class="skip" title="${t("dontKnow")}"><input type="checkbox" data-skip ${d.skip ? "checked" : ""}><span>${t("dontKnow")}</span></label>`,
         send: (rows) => PollStore.addPeople2(rows.map((x) => ({ name: x.key, a: x.a, b: x.b }))),
       });
     }
@@ -86,7 +90,7 @@
         row: (id, d) => {
           const dep = byId[id];
           return `<div class="rate-dept"><h2>${esc(dep.name)}</h2>
-              ${dep.vep ? `<p><small>${t("vep")}</small>${esc(dep.vep)}</p>` : `<p class="muted">${t("noVep")}</p>`}</div>
+              ${dep.vep ? `<p>${esc(dep.vep)}</p>` : ""}</div>
             ${slider("a", dep.name, d.a)}`;
         },
         send: (rows) => PollStore.addDepts2(rows.map((x) => ({ id: x.key, a: x.a }))),
@@ -111,7 +115,7 @@
         <div id="flash" class="flash-wrap"></div>
         ${stepper(n)}
         <p class="subtitle rate-hint">${t(n === 1 ? "p2Hint" : "d2Hint")}</p>
-        <div class="rate rate-${n}">${head}
+        <div class="rate rate-${n}" style="--rows:${draft.order.length + GROUPS.filter((g) => group && draft.order.some((k) => group(k) === g)).length}">${head}
           ${draft.order.map((key, i) => `${heading(i)}<div class="rate-row ${of(key).skip ? "skipped" : ""}" data-i="${i}">${row(key, of(key))}</div>`).join("")}
         </div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}
@@ -138,7 +142,7 @@
         if (d.skip) return;
         const v = Number(input.value);
         d[input.dataset.field] = v;
-        input.style.setProperty("--fill", v * 10 + "%");
+        input.style.cssText = look(v);
         input.parentElement.classList.remove("unset");
         input.parentElement.querySelector("output").textContent = v;
         saveDraft(team, draft);
