@@ -857,3 +857,4 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 .group-votes { margin-top: 14px; font-size: .92rem; color: var(--muted); }
 .group-votes p { margin: 4px 0; }
 .login-box .btn { width: auto; max-width: none; text-decoration: none; margin-top: 10px; display: inline-block; }
+.summary2 .tot .partial { color: var(--primary2); white-space: nowrap; }

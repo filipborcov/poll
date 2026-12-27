@@ -270,6 +270,11 @@
     function resultsHtml(res) {
       const cell = (s) => `<td>${num(s.score, 2)}<small>${I18N.votes(s.votes)}</small></td>`;
       const parts = (s3) => s3.parts.map((x) => `<small>${esc(x.name)}: ${num(x.score, 2)} · ${t("depHours", { n: num(x.hours, 2) })}</small>`).join("");
+      // A total without all three scores says which ones it is made of.
+      const madeOf = (p) => {
+        const have = [p.s1, p.s2, p.s3].flatMap((s, i) => (s.score == null ? [] : [i + 1]));
+        return have.length && have.length < 3 ? `<small class="partial">${t("r2Partial", { cols: have.join(" × ") })}</small>` : "";
+      };
       return `
         <section class="result-card summary-card">
           <div class="result-head"><h2>${t("r2Title")}</h2><span class="pill">${t("r2Scale")}</span></div>
@@ -287,7 +292,7 @@
                 <td class="pl">${i + 1}</td>
                 <td class="l"><span class="who">${avatar(p.name)}<span>${esc(p.name)}<small>${t("group_" + p.group)}</small></span></span></td>
                 ${cell(p.s1)}${cell(p.s2)}<td>${num(p.s3.score, 2)}${parts(p.s3)}</td>
-                <td class="tot">${num(p.total, 1)}</td></tr>`
+                <td class="tot">${num(p.total, 1)}${madeOf(p)}</td></tr>`
               )
               .join("")}</tbody>
           </table></div>

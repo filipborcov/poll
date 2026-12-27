@@ -868,6 +868,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 .group-votes { margin-top: 14px; font-size: .92rem; color: var(--muted); }
 .group-votes p { margin: 4px 0; }
 .login-box .btn { width: auto; max-width: none; text-decoration: none; margin-top: 10px; display: inline-block; }
+.summary2 .tot .partial { color: var(--primary2); white-space: nowrap; }
 
   </style>
 </head>
@@ -1071,7 +1072,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       waitOthers: "The admin will see the results.",
       r2Title: "🏆 Results, version 2",
       r2Scale: "score 1 × score 2 × score 3, up to 1000",
-      r2Info: "Scores 1 and 2 are the average of the votes. Score 3 is the average of the person's department scores, weighted by their hours there. The total is the three multiplied; without one of them there is no total. With the ClickUp sign-in, a score within one's own category counts double: a manager's 10 and a technical person's 4 for a manager give (10×2 + 4) / 3 = 8.",
+      r2Info: "Scores 1 and 2 are the average of the votes. Score 3 is the average of the person's department scores, weighted by their hours there. The total is the three multiplied. A score that is missing is left out: 8 and 8 give 64, a single 9 stays 9. Such totals are marked, because they are usually lower than totals of three scores. With the ClickUp sign-in, a score within one's own category counts double: a manager's 10 and a technical person's 4 for a manager give (10×2 + 4) / 3 = 8.",
+      r2Partial: "only {cols}",
       r2NoHours: "The departments came without hours, so score 3 and the total can't be calculated. Once Teamsite Pro sends hours, load the departments again.",
       r2Unmatched: "In departments but not among the people in the vote: {names}",
       r2Depts: "Department scores",
@@ -1225,7 +1227,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       waitOthers: "Rezultatus matys administratorius.",
       r2Title: "🏆 Rezultatai, 2 versija",
       r2Scale: "1 balas × 2 balas × 3 balas, iki 1000",
-      r2Info: "1 ir 2 balai yra balsų vidurkis. 3 balas yra žmogaus skyrių balų vidurkis pagal jo valandas juose. Bendras rezultatas yra trijų balų sandauga; jei bent vieno trūksta, jo nėra. Prisijungus per ClickUp, balas savo kategorijoje skaičiuojamas dvigubai: vadovo 10 ir techninio skyriaus 4 vadovui duoda (10×2 + 4) / 3 = 8.",
+      r2Info: "1 ir 2 balai yra balsų vidurkis. 3 balas yra žmogaus skyrių balų vidurkis pagal jo valandas juose. Bendras rezultatas yra visų trijų sandauga. Trūkstamas balas praleidžiamas: 8 ir 8 duoda 64, vienas 9 lieka 9. Tokie rezultatai pažymėti, nes jie paprastai mažesni už trijų balų rezultatus. Prisijungus per ClickUp, balas savo kategorijoje skaičiuojamas dvigubai: vadovo 10 ir techninio skyriaus 4 vadovui duoda (10×2 + 4) / 3 = 8.",
+      r2Partial: "tik {cols}",
       r2NoHours: "Skyriai gauti be valandų, todėl 3 balo ir bendro rezultato apskaičiuoti negalima. Kai Teamsite Pro siųs valandas, įkelkite skyrius iš naujo.",
       r2Unmatched: "Yra skyriuose, bet ne tarp balsavimo žmonių: {names}",
       r2Depts: "Skyrių balai",
@@ -1376,7 +1379,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       waitOthers: "Результаты увидит администратор.",
       r2Title: "🏆 Результаты, версия 2",
       r2Scale: "балл 1 × балл 2 × балл 3, до 1000",
-      r2Info: "Баллы 1 и 2 — среднее по голосам. Балл 3 — среднее оценок отделов человека с учётом его часов в каждом. Итог — произведение трёх баллов; если какого-то нет, итога тоже нет. При входе через ClickUp оценка внутри своей категории считается вдвойне: 10 от менеджера и 4 от технического отдела дают менеджеру (10×2 + 4) / 3 = 8.",
+      r2Info: "Баллы 1 и 2 — среднее по голосам. Балл 3 — среднее оценок отделов человека с учётом его часов в каждом. Итог — произведение всех трёх. Если какого-то балла нет, он не участвует: 8 и 8 дают 64, одна 9 остаётся 9. Такие итоги помечены, потому что они обычно ниже, чем итоги из трёх баллов. При входе через ClickUp оценка внутри своей категории считается вдвойне: 10 от менеджера и 4 от технического отдела дают менеджеру (10×2 + 4) / 3 = 8.",
+      r2Partial: "только {cols}",
       r2NoHours: "Отделы пришли без часов, поэтому балл 3 и итог не посчитать. Когда Teamsite Pro начнёт отдавать часы, подгрузите отделы ещё раз.",
       r2Unmatched: "Есть в отделах, но нет среди людей голосования: {names}",
       r2Depts: "Оценки отделов",
@@ -1527,7 +1531,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       waitOthers: "Нәтижелерді әкімші көреді.",
       r2Title: "🏆 Нәтижелер, 2-нұсқа",
       r2Scale: "1-балл × 2-балл × 3-балл, 1000-ға дейін",
-      r2Info: "1 және 2-балл — дауыстардың орташасы. 3-балл — адам бөлімдері бағаларының ондағы сағаттарына қарай есептелген орташасы. Қорытынды — үш балдың көбейтіндісі; біреуі болмаса, қорытынды да жоқ. ClickUp арқылы кіргенде өз санатындағы баға екі есе саналады: менеджерге менеджер қойған 10 және техникалық бөлім қойған 4 (10×2 + 4) / 3 = 8 береді.",
+      r2Info: "1 және 2-балл — дауыстардың орташасы. 3-балл — адам бөлімдері бағаларының ондағы сағаттарына қарай есептелген орташасы. Қорытынды — үшеуінің көбейтіндісі. Жоқ балл есепке алынбайды: 8 бен 8 64 береді, жалғыз 9 сол 9 болып қалады. Мұндай қорытындылар белгіленген, өйткені олар әдетте үш баллдық қорытындыдан төмен. ClickUp арқылы кіргенде өз санатындағы баға екі есе саналады: менеджерге менеджер қойған 10 және техникалық бөлім қойған 4 (10×2 + 4) / 3 = 8 береді.",
+      r2Partial: "тек {cols}",
       r2NoHours: "Бөлімдер сағатсыз келді, сондықтан 3-балл мен қорытындыны есептеу мүмкін емес. Teamsite Pro сағаттарды жібере бастағанда, бөлімдерді қайта жүктеңіз.",
       r2Unmatched: "Бөлімдерде бар, бірақ дауыс берудегі адамдар арасында жоқ: {names}",
       r2Depts: "Бөлімдер бағалары",
@@ -2572,6 +2577,11 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     function resultsHtml(res) {
       const cell = (s) => `<td>${num(s.score, 2)}<small>${I18N.votes(s.votes)}</small></td>`;
       const parts = (s3) => s3.parts.map((x) => `<small>${esc(x.name)}: ${num(x.score, 2)} · ${t("depHours", { n: num(x.hours, 2) })}</small>`).join("");
+      // A total without all three scores says which ones it is made of.
+      const madeOf = (p) => {
+        const have = [p.s1, p.s2, p.s3].flatMap((s, i) => (s.score == null ? [] : [i + 1]));
+        return have.length && have.length < 3 ? `<small class="partial">${t("r2Partial", { cols: have.join(" × ") })}</small>` : "";
+      };
       return `
         <section class="result-card summary-card">
           <div class="result-head"><h2>${t("r2Title")}</h2><span class="pill">${t("r2Scale")}</span></div>
@@ -2589,7 +2599,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
                 <td class="pl">${i + 1}</td>
                 <td class="l"><span class="who">${avatar(p.name)}<span>${esc(p.name)}<small>${t("group_" + p.group)}</small></span></span></td>
                 ${cell(p.s1)}${cell(p.s2)}<td>${num(p.s3.score, 2)}${parts(p.s3)}</td>
-                <td class="tot">${num(p.total, 1)}</td></tr>`
+                <td class="tot">${num(p.total, 1)}${madeOf(p)}</td></tr>`
               )
               .join("")}</tbody>
           </table></div>
