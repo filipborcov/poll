@@ -172,7 +172,7 @@
   // scored: [{id, a}]
   function addDepts2(scored) {
     const parts = scored.filter((x) => x.a != null).map((x) => encodeURIComponent(x.id) + "=" + x.a);
-    return sendBallot("depts2", parts.length ? "d2:" + parts.join(",") : "");
+    return sendBallot("depts2", "d2:" + parts.join(","));
   }
 
   async function sendBallot(teamId, r) {
