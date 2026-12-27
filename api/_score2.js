@@ -56,7 +56,7 @@ function results(people, departments, votes) {
     }
   }
 
-  const active = people.filter((p) => !Number(p.gone));
+  const active = people.filter((p) => !p.gone);
   const byCu = new Map(active.map((p) => [Number(p.cu), p]));
   const byName = new Map(active.map((p) => [p.name, p]));
   const parts = new Map(active.map((p) => [p, []]));

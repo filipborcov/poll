@@ -4,8 +4,11 @@
 // are appended, members who are gone are marked as left, photos are refreshed. Positions never
 // change, so existing ballots keep pointing at the same people. Without the token, or if ClickUp
 // doesn't answer, the list saved last is used.
+//
+// With TEAMSITE_API_TOKEN set, people tagged part-time in Teamsite Pro are left out in the same way.
 const { db, getMeta, cors, fail } = require("./_db");
 const { PEOPLE, SKIP } = require("../js/people");
+const { partTimeIds } = require("./_parttime");
 
 const SYNC_MS = 10 * 60 * 1000;
 const API = process.env.CLICKUP_API_URL || "https://api.clickup.com/api/v2";
@@ -101,9 +104,23 @@ async function sync(c) {
   if (stmts.length) await c.batch(stmts, "write");
 }
 
+const setMeta = (c, k, v) =>
+  c.execute({
+    sql: "INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
+    args: [k, v],
+  });
+
+// Everyone in ballot order; gone = not in the poll: left ClickUp, or part-time in Teamsite Pro.
 async function listPeople(c) {
   await setup(c);
-  return readPeople(c);
+  const partTime = new Set(JSON.parse(await getMeta(c, "part_time", "[]")));
+  return (await readPeople(c)).map((p) => ({
+    idx: Number(p.idx),
+    cu: Number(p.cu),
+    name: p.name,
+    photo: p.photo,
+    gone: !!Number(p.gone) || partTime.has(Number(p.cu)),
+  }));
 }
 
 module.exports = async function handler(req, res) {
@@ -115,18 +132,20 @@ module.exports = async function handler(req, res) {
     const c = await db();
     await setup(c);
     // Not while a vote is open, so that everyone rates the same people.
-    if (process.env.CLICKUP_API_TOKEN && (await getMeta(c, "room_state")) !== "voting") {
+    const { CLICKUP_API_TOKEN, TEAMSITE_API_TOKEN } = process.env;
+    if ((CLICKUP_API_TOKEN || TEAMSITE_API_TOKEN) && (await getMeta(c, "room_state")) !== "voting") {
       const now = Date.now();
       if (now - Number(await getMeta(c, "people_sync_at", 0)) > SYNC_MS) {
-        // Noted before asking ClickUp, so a slow or failing ClickUp isn't asked on every page view.
-        await c.execute({
-          sql: "INSERT INTO meta (k, v) VALUES ('people_sync_at', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
-          args: [String(now)],
-        });
-        await sync(c).catch((e) => console.error("poll people sync:", e));
+        // Noted before asking, so a slow or failing service isn't asked on every page view.
+        await setMeta(c, "people_sync_at", String(now));
+        const failed = (e) => console.error("poll people sync:", e);
+        await Promise.all([
+          CLICKUP_API_TOKEN && sync(c).catch(failed),
+          TEAMSITE_API_TOKEN && partTimeIds().then((ids) => setMeta(c, "part_time", JSON.stringify(ids))).catch(failed),
+        ]);
       }
     }
-    const people = (await readPeople(c)).map((p) => ({ name: p.name, photo: p.photo, left: !!Number(p.gone) }));
+    const people = (await listPeople(c)).map((p) => ({ name: p.name, photo: p.photo, left: p.gone }));
     return res.status(200).json({ people });
   } catch (e) {
     return fail(res, e);
