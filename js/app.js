@@ -78,6 +78,13 @@
     ).join("");
   }
 
+  // The admin's way back from the room or the vote, always in sight at the top.
+  function showAdminLink(on) {
+    const old = document.getElementById("admin-link");
+    if (old) old.remove();
+    if (on) document.getElementById("lang-switch").insertAdjacentHTML("afterbegin", `<a id="admin-link" href="#/admin">${t("adminPage")}</a>`);
+  }
+
   async function route() {
     currentBoard = null;
     stopLive();
@@ -85,6 +92,11 @@
     const hash = location.hash.slice(1) || "/";
     const [path, qs] = hash.split("?");
     const params = new URLSearchParams(qs || "");
+    if (params.get("as") === "participant") {
+      PollStore.asParticipant(true);
+      history.replaceState(null, "", "#/");
+    }
+    showAdminLink(false);
     try {
       if (path.startsWith("/vote/") || path === "/admin") await PollStore.loadPeople();
       if (path === "/" || path === "") await renderHome();
@@ -97,7 +109,7 @@
       const why = params.get("login");
       if (why) {
         history.replaceState(null, "", "#/");
-        if (["off", "agree", "expired", "denied", "not_member", "failed"].includes(why)) showFlash(t("login_" + why), "error");
+        if (["off", "agree", "expired", "denied", "not_member", "failed", "not_admin", "admin_ip"].includes(why)) showFlash(t("login_" + why), "error");
       }
     } catch (e) {
       root.innerHTML = `<div class="hero"><h1>${t("error")}</h1><p class="subtitle">${e.message}</p>
@@ -266,16 +278,22 @@
   }
   root.addEventListener("change", changeVersion);
 
-  // A new tab without this tab's admin key (sessionStorage isn't shared), so the admin sees what everyone sees.
-  const participantLink = () => `<a class="btn secondary" href="${location.pathname}#/" target="_blank" rel="noopener">${t("asParticipant")}</a>`;
+  // A new tab where the admin sees what everyone sees.
+  const participantLink = () => `<a class="btn secondary" href="${location.pathname}#/?as=participant" target="_blank" rel="noopener">${t("asParticipant")}</a>`;
+
+  const startStopHtml = (room) =>
+    room.state === "waiting"
+      ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
+      : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
+
+  // The same button on top of the admin page, with the number of people it is for.
+  const adminTopHtml = (room) =>
+    `<div class="room-admin">${startStopHtml(room)}</div>
+      <p class="muted" style="margin-top:14px">${t("roomCount", { n: room.total })}${room.state === "waiting" && !room.total ? `. ${t("startEmpty")}` : ""}</p>`;
 
   function adminBarHtml(room) {
     if (!room.admin) return "";
-    const main =
-      room.state === "waiting"
-        ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
-        : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
-    return `${versionHtml(room)}<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a>${participantLink()}</div>
+    return `${versionHtml(room)}<div class="room-admin">${startStopHtml(room)}<a class="btn secondary" href="#/admin">${t("toResults")}</a>${participantLink()}</div>
       <p class="muted admin-only">${t("adminOnly")}</p>`;
   }
 
@@ -334,6 +352,7 @@
     root.innerHTML = LOADING;
     const room = await PollStore.room();
     shownRoom = room;
+    showAdminLink(room.admin);
     if (!room.me) return room.login === "clickup" ? renderClickupJoin(room) : renderJoin(room);
     if (room.state === "waiting") return renderRoom(room);
     if (room.version === 2) return Vote2.renderVoting(room);
@@ -409,7 +428,7 @@
         document.getElementById("join-err").textContent = t("errAgree");
         return;
       }
-      location.href = "/api/clickup?start=join&agree=1";
+      location.href = `/api/clickup?start=${PollStore.isParticipantTab() ? "room" : "join"}&agree=1`;
     });
     watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
   }
@@ -748,10 +767,23 @@
     paint();
   }
 
+  // #/admin without a key: the admin signs in with ClickUp. Anyone else is told so by the server.
+  function renderAdminLogin() {
+    document.title = t("adminTitle") + " — " + cfg.TITLE;
+    root.innerHTML = `
+      <div id="flash" class="flash-wrap"></div>
+      <header class="hero"><h1>${t("adminTitle")}</h1></header>
+      <div class="join-card">
+        <p>${t("adminExplain")}</p>
+        <a class="btn primary big join-btn" href="/api/clickup?start=admin">${t("cuEnter")}</a>
+      </div>
+      <p class="hero"><a class="back" href="#/">${t("home")}</a></p>`;
+  }
+
   async function renderAdmin(key) {
+    PollStore.asParticipant(false);
     if (!(await PollStore.isAdmin(key || PollStore.getAdminKey()))) {
-      // Not an admin link: this is a participant, who belongs in the waiting room.
-      if (!key) return location.replace("#/");
+      if (!key) return renderAdminLogin();
       root.innerHTML = `
         <div class="hero">
           <h1>403</h1>
@@ -858,9 +890,9 @@
       <header class="hero">
         <a class="back" href="#/">${t("home")}</a>
         <h1>${t("results")}</h1>
-        ${room.state === "voting" ? `<p style="margin:.5rem 0"><button type="button" class="btn primary" id="btn-stop">${t("stopBtn")}</button></p>` : ""}
-        <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t("toRoom")}</a> ${participantLink()}</p>
-        <p class="subtitle">${t("adminOnly")}</p>
+        <div id="admin-top">${adminTopHtml(room)}</div>
+        <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t(room.state === "voting" ? "toVote" : "toRoom")}</a> ${participantLink()}</p>
+        <p class="subtitle">${t("adminOnly")}${PollStore.getAdminKey() ? "" : ` <button type="button" class="link-btn" id="btn-admin-out">${t("adminOut")}</button>`}</p>
         ${room.version === 2 ? "" : `<p class="subtitle">${t("ballotsLine", { n: total })}</p>`}
         <p class="subtitle">${
           ping.ok
@@ -901,13 +933,16 @@
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
-    if (room.state === "voting") {
-      live(async () => {
-        const next = await PollStore.room();
-        if (next.state !== "voting") return route(); // closed: the results can be shown
-        updateRoster(next);
-      }, 3000);
-    }
+    const out = document.getElementById("btn-admin-out");
+    if (out) out.onclick = () => PollStore.adminSignOut().then(() => (location.hash = "#/"), (e) => showFlash(esc(e.message), "error"));
+    live(async () => {
+      const next = await PollStore.room();
+      if (next.state !== room.state) return route(); // closed: the results can be shown; opened: they are hidden
+      updateRoster(next);
+      const top = document.getElementById("admin-top");
+      const html = adminTopHtml(next);
+      if (top && top.dataset.html !== html) top.innerHTML = top.dataset.html = html;
+    }, 3000);
     initDepartments(document.getElementById("departments"), departments);
   }
 

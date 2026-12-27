@@ -290,13 +290,22 @@
   function keepAdminKey() {
     try { adminKey ? sessionStorage.setItem(ADMIN_KEY, adminKey) : sessionStorage.removeItem(ADMIN_KEY); } catch (_) {}
   }
+  // "Open as participant": this tab shows what everyone else sees, although the browser is signed in as the admin.
+  const PARTICIPANT_KEY = "poll_as_participant";
+  let participant = false;
+  try { participant = sessionStorage.getItem(PARTICIPANT_KEY) === "1"; } catch (_) {}
+  function asParticipant(on) {
+    participant = on;
+    try { on ? sessionStorage.setItem(PARTICIPANT_KEY, "1") : sessionStorage.removeItem(PARTICIPANT_KEY); } catch (_) {}
+  }
   function adminHeaders() {
+    if (participant) return { "X-As-Participant": "1" };
     return adminKey ? { "X-Admin-Key": adminKey } : {};
   }
 
+  // Without a key the server looks at the ClickUp sign-in (an HttpOnly cookie, which this page can't see).
   async function isAdmin(key) {
     adminKey = key || "";
-    if (!adminKey) return false;
     try {
       const { res, data } = await api("/api/admin?_=" + Date.now(), { cache: "no-store", headers: adminHeaders() });
       const ok = !!(res.ok && data && data.ok);
@@ -309,6 +318,14 @@
       keepAdminKey();
       return false;
     }
+  }
+
+  async function adminSignOut() {
+    adminKey = "";
+    keepAdminKey();
+    votesReq = null;
+    const { res } = await api("/api/admin", { method: "POST" });
+    if (!res.ok) throw new Error("api " + res.status);
   }
 
   // ---- Waiting room ----
@@ -439,7 +456,7 @@
   }
 
   window.PollStore = {
-    loadPeople, peopleTags, room, roomAction, getAdminKey: () => adminKey,
+    loadPeople, peopleTags, room, roomAction, getAdminKey: () => adminKey, adminSignOut, asParticipant, isParticipantTab: () => participant,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments, parseOrgChart,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
