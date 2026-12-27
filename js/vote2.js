@@ -265,7 +265,18 @@
     }
 
     // ---------- Categories (admin) ----------
-    function initGroups(box) {
+    // tags = PollStore.peopleTags(), or null when they could not be read
+    function tagsHtml(tags) {
+      if (!tags) return "";
+      if (!tags.loaded) return `<p class="group-tags warn">${t("tagsNever")}</p>`;
+      const rows = tags.tags.map(
+        (x) => `<li class="${x.group ? "used" : ""}"><b>${esc(x.tag)}</b>${x.dept ? " " + t("tagsDept") : ""}: ${x.n}, ${x.group ? t("group_" + x.group) : t("tagsUnused")}</li>`
+      );
+      return `<div class="group-tags"><span>${rows.length ? t("tagsFound") : t("tagsNone")}</span><ul>${rows.join("")}</ul></div>
+        ${tags.tags.some((x) => x.group === "m") ? "" : `<p class="group-tags warn">${t("tagsNoManager")}</p>`}`;
+    }
+
+    function initGroups(box, tags) {
       const paint = () => {
         const n = (g) => cfg.PEOPLE2.filter((p) => p.group === g).length;
         box.querySelector("[data-counts]").textContent = GROUPS.map((g) => `${t("group_" + g)}: ${n(g)}`).join(" · ");
@@ -275,6 +286,7 @@
         <strong>${t("groupsTitle")}</strong>
         <p class="muted">${t("groupsDesc")}</p>
         <p class="group-counts" data-counts></p>
+        ${tagsHtml(tags)}
         <div class="group-list">${list
           .map(
             (p) => `<label><span class="who">${avatar(p.name)}<span>${esc(p.name)}</span></span>

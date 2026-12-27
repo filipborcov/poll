@@ -1,5 +1,6 @@
 // GET  /api/people -> {people: [{name, photo, left, gone, group}]} in ballot order (a ballot stores the position).
 //   gone = left ClickUp; left = not in version 1 of the poll (gone or part-time); group = category in version 2.
+// GET  /api/people?tags=1 -> (admin) {loaded, tags: [{tag, dept, n, group}]}: the Teamsite Pro tags found, see _tags.js
 // POST /api/people {idx, group} -> (admin) puts a person into a category: "m" manager, "t" technical, "p" part-time
 //
 // With CLICKUP_API_TOKEN set in Vercel, the list follows the ClickUp workspace members: new members
@@ -7,11 +8,11 @@
 // change, so existing ballots keep pointing at the same people. Without the token, or if ClickUp
 // doesn't answer, the list saved last is used.
 //
-// With TEAMSITE_API_TOKEN set, people tagged part-time in Teamsite Pro are in the part-time category by default.
-// Everyone else is technical until the admin says otherwise; the admin's choice always wins.
+// A person's category comes from their tags in Teamsite Pro (asked with TEAMSITE_API_TOKEN, or loaded by the admin
+// together with the departments). Everyone without such a tag is technical; the admin's choice always wins.
 const { db, getMeta, cors, body, fail } = require("./_db");
 const { PEOPLE, SKIP } = require("../js/people");
-const { partTimeIds } = require("./_parttime");
+const { fetchMembers, tagsOf, groupOf, summary } = require("./_tags");
 const { isAdmin, clientIp } = require("./_admin");
 
 const GROUPS = ["m", "t", "p"];
@@ -117,10 +118,20 @@ const setMeta = (c, k, v) =>
     args: [k, v],
   });
 
+// The tags to save as meta "people_tags" for these Teamsite Pro members.
+async function newTags(c, members) {
+  await setup(c);
+  return JSON.stringify(tagsOf(members, await readPeople(c), (await savedTags(c)) || {}));
+}
+const savedTags = async (c) => JSON.parse(await getMeta(c, "people_tags", "null"));
+
 // Everyone in ballot order; gone = left ClickUp.
 async function listPeople(c) {
   await setup(c);
-  const partTime = new Set(JSON.parse(await getMeta(c, "part_time", "[]")));
+  // Before all tags were saved, only the ids of part-time people were.
+  const tags =
+    (await savedTags(c)) ||
+    Object.fromEntries(JSON.parse(await getMeta(c, "part_time", "[]")).map((cu) => [cu, { card: ["part-time"] }]));
   const chosen = new Map((await c.execute("SELECT cu, grp FROM people_groups")).rows.map((r) => [Number(r.cu), r.grp]));
   return (await readPeople(c)).map((p) => ({
     idx: Number(p.idx),
@@ -128,7 +139,7 @@ async function listPeople(c) {
     name: p.name,
     photo: p.photo,
     gone: !!Number(p.gone),
-    group: chosen.get(Number(p.cu)) || (partTime.has(Number(p.cu)) ? "p" : "t"),
+    group: chosen.get(Number(p.cu)) || groupOf(tags[p.cu]),
   }));
 }
 
@@ -158,6 +169,12 @@ module.exports = async function handler(req, res) {
       });
       return res.status(200).json({ ok: true });
     }
+    if (req.query && req.query.tags) {
+      if (!isAdmin(req)) return res.status(403).json({ error: "forbidden" });
+      const tags = await savedTags(c);
+      const here = (await readPeople(c)).filter((p) => !Number(p.gone) && tags && tags[p.cu]);
+      return res.status(200).json({ loaded: !!tags, tags: summary(here.map((p) => tags[p.cu])) });
+    }
     // Not while a vote is open, so that everyone rates the same people.
     const { CLICKUP_API_TOKEN, TEAMSITE_API_TOKEN } = process.env;
     if ((CLICKUP_API_TOKEN || TEAMSITE_API_TOKEN) && (await getMeta(c, "room_state")) !== "voting") {
@@ -168,7 +185,7 @@ module.exports = async function handler(req, res) {
         const failed = (e) => console.error("poll people sync:", e);
         await Promise.all([
           CLICKUP_API_TOKEN && sync(c).catch(failed),
-          TEAMSITE_API_TOKEN && partTimeIds().then((ids) => setMeta(c, "part_time", JSON.stringify(ids))).catch(failed),
+          TEAMSITE_API_TOKEN && fetchMembers().then(async (m) => setMeta(c, "people_tags", await newTags(c, m))).catch(failed),
         ]);
       }
     }
@@ -185,3 +202,4 @@ module.exports = async function handler(req, res) {
   }
 };
 module.exports.listPeople = listPeople;
+module.exports.newTags = newTags;

@@ -98,6 +98,13 @@
     if (!res.ok) throw new Error((data && data.error) || "api " + res.status);
   }
 
+  // Admin: the Teamsite Pro tags the categories come from: {loaded, tags: [{tag, dept, n, group}]}.
+  async function peopleTags() {
+    const { res, data } = await api("/api/people?tags=1", { cache: "no-store", headers: adminHeaders() });
+    if (!res.ok || !data) throw new Error((data && data.error) || "api " + res.status);
+    return data;
+  }
+
   // One shared /api/votes request per moment: the home page needs both the
   // status pill and "your votes", which used to be two separate database reads.
   let votesReq = null; // { at, promise }
@@ -376,10 +383,13 @@
       const hit = [same("email"), same("field_Email"), same("name")].find((l) => l.length === 1);
       if (hit) realId[p.id] = String(hit[0].id);
     }
+    const list = (tags) => (Array.isArray(tags) ? tags : String(tags || "").split(/[,;]/));
+    const teamTags = {}; // person id -> tags set on them inside a department
     const of = {}; // person id -> department id -> hours; someone may be in a department twice, in two roles
     for (const a of raw.assignments) {
       const id = realId[a.person_id];
       if (!id) continue;
+      (teamTags[id] = teamTags[id] || []).push(...list(a.tags));
       const mine = (of[id] = of[id] || {});
       mine[a.department_id] = (mine[a.department_id] || 0) + hours(a.hours);
     }
@@ -388,9 +398,8 @@
       members: raw.people.filter((p) => realId[p.id] === String(p.id)).map((p) => ({
         id: p.id,
         name: p.name,
-        tags: raw.people
-          .filter((o) => realId[o.id] === String(p.id))
-          .flatMap((o) => (Array.isArray(o.tags) ? o.tags : String(o.tags || "").split(/[,;]/))),
+        tags: raw.people.filter((o) => realId[o.id] === String(p.id)).flatMap((o) => list(o.tags)),
+        teamTags: teamTags[p.id] || [],
         teams: Object.entries(of[p.id] || {}).map(([id, h]) => ({ id, hours: h })),
       })),
     };
@@ -432,7 +441,7 @@
   }
 
   window.PollStore = {
-    loadPeople, setGroup, room, roomAction, getAdminKey: () => adminKey,
+    loadPeople, setGroup, peopleTags, room, roomAction, getAdminKey: () => adminKey,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments, parseOrgChart,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
