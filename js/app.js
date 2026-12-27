@@ -191,13 +191,17 @@
   }
   root.addEventListener("change", changeVersion);
 
+  // A new tab without this tab's admin key (sessionStorage isn't shared), so the admin sees what everyone sees.
+  const participantLink = () => `<a class="btn secondary" href="${location.pathname}#/" target="_blank" rel="noopener">${t("asParticipant")}</a>`;
+
   function adminBarHtml(room) {
     if (!room.admin) return "";
     const main =
       room.state === "waiting"
         ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
         : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
-    return `${versionHtml(room)}<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a></div>`;
+    return `${versionHtml(room)}<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a>${participantLink()}</div>
+      <p class="muted admin-only">${t("adminOnly")}</p>`;
   }
 
   function roomPanelHtml(room) {
@@ -425,7 +429,7 @@
       return;
     }
     const room = await PollStore.room();
-    if (!room.me || room.state !== "voting") {
+    if (!room.me || room.state !== "voting" || room.version !== 1) {
       location.hash = "#/";
       return;
     }
@@ -580,6 +584,8 @@
 
   async function renderAdmin(key) {
     if (!(await PollStore.isAdmin(key || PollStore.getAdminKey()))) {
+      // Not an admin link: this is a participant, who belongs in the waiting room.
+      if (!key) return location.replace("#/");
       root.innerHTML = `
         <div class="hero">
           <h1>403</h1>
@@ -685,7 +691,8 @@
       <header class="hero">
         <a class="back" href="#/">${t("home")}</a>
         <h1>${t("results")}</h1>
-        <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t("toRoom")}</a></p>
+        <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t("toRoom")}</a> ${participantLink()}</p>
+        <p class="subtitle">${t("adminOnly")}</p>
         ${room.version === 2 ? "" : `<p class="subtitle">${t("ballotsLine", { n: total })}</p>`}
         <p class="subtitle">${
           ping.ok

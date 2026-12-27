@@ -103,6 +103,8 @@
       startNoDepts: "No departments are loaded, so people can only be rated in stage 1. Stage 2 and the total come later: return everyone to the waiting room, load the departments and start again. Votes already cast are kept. Start with stage 1 only?",
       wait2: "Thank you! Your scores for people are saved.",
       wait2Desc: "Department voting will open a bit later. Keep this page open.",
+      asParticipant: "Open as a participant",
+      adminOnly: "Only you, the admin, see these buttons and the results.",
       polls: {
         speed: ["Speed at work", "Periodic updates, reaction to posts, fast answers to your questions, etc."],
         comm: ["Communication", "Nice, friendly, help as much as you ask, always ready for help."],
@@ -198,6 +200,8 @@
       startNoDepts: "Skyriai neįkelti, todėl galima tik vertinti žmones 1 etape. 2 etapas ir bendras rezultatas bus vėliau: grąžinkite visus į laukimo kambarį, įkelkite skyrius ir pradėkite iš naujo. Atiduoti balsai išliks. Pradėti tik 1 etapą?",
       wait2: "Ačiū! Jūsų žmonių įvertinimai išsaugoti.",
       wait2Desc: "Balsavimas už skyrius prasidės kiek vėliau. Neuždarykite šio puslapio.",
+      asParticipant: "Atidaryti kaip dalyvis",
+      adminOnly: "Šiuos mygtukus ir rezultatus matote tik jūs, administratorius.",
       polls: {
         speed: ["Darbo greitis", "Reguliarūs atnaujinimai, reakcija į įrašus, greiti atsakymai į jūsų klausimus ir pan."],
         comm: ["Bendravimas", "Malonus, draugiškas, padeda tiek, kiek paprašai, visada pasiruošęs padėti."],
@@ -293,6 +297,8 @@
       startNoDepts: "Отделы не подгружены, поэтому сейчас можно только оценить людей, это этап 1. Этап 2 и итог будут позже: верните всех в комнату ожидания, подгрузите отделы и начните снова. Уже отданные голоса сохранятся. Начать только с этапа 1?",
       wait2: "Спасибо! Ваши оценки людей сохранены.",
       wait2Desc: "Голосование за отделы откроется чуть позже. Не закрывайте эту страницу.",
+      asParticipant: "Открыть как участник",
+      adminOnly: "Эти кнопки и результаты видите только вы, администратор.",
       polls: {
         speed: ["Скорость в работе", "Регулярные апдейты, реакция на сообщения, быстрые ответы на ваши вопросы и т.д."],
         comm: ["Коммуникация", "Приятный, дружелюбный, помогает столько, сколько попросишь, всегда готов помочь."],
@@ -388,6 +394,8 @@
       startNoDepts: "Бөлімдер жүктелмеген, сондықтан қазір тек адамдарды бағалауға болады, бұл 1-кезең. 2-кезең мен қорытынды кейінірек болады: барлығын күту бөлмесіне қайтарып, бөлімдерді жүктеп, қайта бастаңыз. Берілген дауыстар сақталады. Тек 1-кезеңді бастау керек пе?",
       wait2: "Рақмет! Адамдарға қойған бағаларыңыз сақталды.",
       wait2Desc: "Бөлімдер үшін дауыс беру сәл кейінірек ашылады. Бұл бетті жаппаңыз.",
+      asParticipant: "Қатысушы ретінде ашу",
+      adminOnly: "Бұл түймелер мен нәтижелерді тек сіз, әкімші, көресіз.",
       polls: {
         speed: ["Жұмыс жылдамдығы", "Тұрақты жаңартулар, хабарламаларға жауап беру, сұрақтарыңызға жылдам жауаптар және т.б."],
         comm: ["Қарым-қатынас", "Сыпайы, мейірімді, сұрағаныңызша көмектеседі, әрқашан көмектесуге дайын."],
