@@ -276,7 +276,7 @@
         : "";
 
     function resultsHtml(res) {
-      const cell = (s) => `<td>${num(s.score, 2)}<small>${I18N.votes(s.votes)}</small></td>`;
+      const cell = (s) => `<td>${num(s.score, 2)}${s.votes ? `<small>${I18N.votes(s.votes)}</small>` : ""}</td>`; // nobody rated: only the dash
       const parts = (s3) => s3.parts.map((x) => `<small>${esc(x.name)}: ${num(x.score, 2)} · ${t("depHours", { n: num(x.hours, 2) })}</small>`).join("");
       // A total without all three scores says which ones it is made of.
       const madeOf = (p) => {
@@ -313,7 +313,7 @@
               ? `<ol class="results-list">${res.departments
                   .map(
                     (d, i) => `<li class="result-row"><span class="r-place">${i + 1}</span><span class="r-name">${esc(d.name)}</span>
-                    <span class="r-pts"><strong>${num(d.score, 2)}</strong> <small>· ${I18N.votes(d.votes)}</small></span>
+                    <span class="r-pts"><strong>${num(d.score, 2)}</strong>${d.votes ? ` <small>· ${I18N.votes(d.votes)}</small>` : ""}</span>
                     <div class="r-bar-wrap"><div class="r-bar" style="width:${(d.score || 0) * 10}%"></div></div>${teamHtml(d.people)}</li>`
                   )
                   .join("")}</ol>`

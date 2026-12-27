@@ -880,6 +880,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 .r-team li { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; color: var(--muted); }
 .r-team b { font-weight: 600; white-space: nowrap; }
 .r-team .avatar { width: 28px; height: 28px; font-size: .68rem; }
+.finished { padding-top: 12vh; }
 
   </style>
 </head>
@@ -1121,6 +1122,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       adminTitle: "Admin sign-in",
       adminExplain: "This page is for the admin of the vote. Sign in with ClickUp.",
       adminOut: "Sign out of admin",
+      thanksTitle: "Thank you for voting!",
+      thanksText: "Voting is over and your votes are counted. You can close this page.",
+      overTitle: "Voting is over",
+      overText: "Only the votes sent before the end are counted. You can close this page.",
       startEmpty: "The vote can be started when someone is in the room",
       login_not_admin: "This ClickUp account is not the admin of the vote.",
       login_admin_ip: "You are the admin, but the admin page does not open from this network. Use the office network.",
@@ -1276,6 +1281,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       adminTitle: "Administratoriaus prisijungimas",
       adminExplain: "Šis puslapis skirtas balsavimo administratoriui. Prisijunkite per ClickUp.",
       adminOut: "Atsijungti nuo administravimo",
+      thanksTitle: "Ačiū, kad balsavote!",
+      thanksText: "Balsavimas baigtas, jūsų balsai įskaityti. Šį puslapį galite uždaryti.",
+      overTitle: "Balsavimas baigtas",
+      overText: "Įskaityti tik iki pabaigos išsiųsti balsai. Šį puslapį galite uždaryti.",
       startEmpty: "Balsavimą galima pradėti, kai kambaryje kas nors yra",
       login_not_admin: "Ši ClickUp paskyra nėra balsavimo administratorius.",
       login_admin_ip: "Jūs esate administratorius, bet iš šio tinklo administravimo puslapis neatsidaro. Naudokite biuro tinklą.",
@@ -1428,6 +1437,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       adminTitle: "Вход для администратора",
       adminExplain: "Эта страница для администратора голосования. Войдите через ClickUp.",
       adminOut: "Выйти из админки",
+      thanksTitle: "Спасибо за голосование!",
+      thanksText: "Голосование завершено, ваши голоса учтены. Страницу можно закрыть.",
+      overTitle: "Голосование завершено",
+      overText: "Учтены только голоса, отправленные до завершения. Страницу можно закрыть.",
       startEmpty: "Начать можно, когда в комнате кто-то есть",
       login_not_admin: "Этот аккаунт ClickUp не администратор голосования.",
       login_admin_ip: "Вы администратор, но из этой сети админка не открывается. Войдите из сети офиса.",
@@ -1580,6 +1593,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       adminTitle: "Әкімшінің кіруі",
       adminExplain: "Бұл бет дауыс беру әкімшісіне арналған. ClickUp арқылы кіріңіз.",
       adminOut: "Әкімші бетінен шығу",
+      thanksTitle: "Дауыс бергеніңізге рахмет!",
+      thanksText: "Дауыс беру аяқталды, дауыстарыңыз есепке алынды. Бетті жабуға болады.",
+      overTitle: "Дауыс беру аяқталды",
+      overText: "Аяқталғанға дейін жіберілген дауыстар ғана есепке алынды. Бетті жабуға болады.",
       startEmpty: "Бөлмеде біреу болғанда бастауға болады",
       login_not_admin: "Бұл ClickUp аккаунты дауыс беру әкімшісі емес.",
       login_admin_ip: "Сіз әкімшісіз, бірақ бұл желіден әкімші беті ашылмайды. Кеңсе желісін пайдаланыңыз.",
@@ -2594,7 +2611,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         : "";
 
     function resultsHtml(res) {
-      const cell = (s) => `<td>${num(s.score, 2)}<small>${I18N.votes(s.votes)}</small></td>`;
+      const cell = (s) => `<td>${num(s.score, 2)}${s.votes ? `<small>${I18N.votes(s.votes)}</small>` : ""}</td>`; // nobody rated: only the dash
       const parts = (s3) => s3.parts.map((x) => `<small>${esc(x.name)}: ${num(x.score, 2)} · ${t("depHours", { n: num(x.hours, 2) })}</small>`).join("");
       // A total without all three scores says which ones it is made of.
       const madeOf = (p) => {
@@ -2631,7 +2648,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
               ? `<ol class="results-list">${res.departments
                   .map(
                     (d, i) => `<li class="result-row"><span class="r-place">${i + 1}</span><span class="r-name">${esc(d.name)}</span>
-                    <span class="r-pts"><strong>${num(d.score, 2)}</strong> <small>· ${I18N.votes(d.votes)}</small></span>
+                    <span class="r-pts"><strong>${num(d.score, 2)}</strong>${d.votes ? ` <small>· ${I18N.votes(d.votes)}</small>` : ""}</span>
                     <div class="r-bar-wrap"><div class="r-bar" style="width:${(d.score || 0) * 10}%"></div></div>${teamHtml(d.people)}</li>`
                   )
                   .join("")}</ol>`
@@ -2828,7 +2845,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     if (!document.hidden && liveNow) liveNow();
   });
 
-  const modeOf = (room) => (!room.me ? "join " + room.login : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.state);
+  const modeOf = (room) => (!room.me ? "join " + room.login : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.finished ? "finished" : room.state);
 
   // Re-render when the room moves to another stage (e.g. the admin started the vote).
   function watchRoom(room, onSame, ms) {
@@ -2836,7 +2853,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     live(async () => {
       const next = await PollStore.room();
       if (modeOf(next) !== mode) {
-        if (mode === "waiting" && next.state === "voting") pushFlash(t("votingOpen"), "success");
+        if ((mode === "waiting" || mode === "finished") && next.state === "voting") pushFlash(t("votingOpen"), "success");
         return route();
       }
       if (onSame) onSame(next);
@@ -3022,6 +3039,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     shownRoom = room;
     showAdminLink(room.admin);
     if (!room.me) return room.login === "clickup" ? renderClickupJoin(room) : renderJoin(room);
+    if (room.finished) return renderFinished(room);
     if (room.state === "waiting") return renderRoom(room);
     if (room.version === 2) return Vote2.renderVoting(room);
     return renderPolls(room);
@@ -3111,6 +3129,19 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       ${roomPanelHtml(room)}
       <div class="room-foot"><button type="button" class="link-btn" id="btn-leave">${t("leave")}</button></div>`;
     watchRoom(room, updateRoomPanel, 2000);
+  }
+
+  // The admin has finished the vote. No results here: only the admin sees them.
+  function renderFinished(room) {
+    document.title = cfg.TITLE;
+    root.innerHTML = `
+      <div id="flash" class="flash-wrap"></div>
+      <header class="hero finished">
+        <h1>${t(room.me.done ? "thanksTitle" : "overTitle")}</h1>
+        <p class="subtitle">${t(room.me.done ? "thanksText" : "overText")}</p>
+      </header>
+      ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
+    watchRoom(room, updateRoomPanel, 3000);
   }
 
   async function renderPolls(room) {
@@ -3503,7 +3534,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
                 return `<li class="result-row ${top}">
                   <span class="r-place">${item.place}</span>
                   <span class="r-name">${avatar(item.name)}${item.name}</span>
-                  <span class="r-pts"><strong>${fmt(item.score)}</strong> <small>· ${I18N.votes(item.votes)}</small></span>
+                  <span class="r-pts"><strong>${fmt(item.score)}</strong>${item.votes ? ` <small>· ${I18N.votes(item.votes)}</small>` : ""}</span>
                   <div class="r-bar-wrap"><div class="r-bar" style="width:${item.score || 0}%"></div></div>
                 </li>`;
               })

@@ -869,3 +869,4 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 .r-team li { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; color: var(--muted); }
 .r-team b { font-weight: 600; white-space: nowrap; }
 .r-team .avatar { width: 28px; height: 28px; font-size: .68rem; }
+.finished { padding-top: 12vh; }
