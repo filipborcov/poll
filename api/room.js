@@ -8,10 +8,17 @@
 //   version {version: 1 | 2}           (admin) which poll people will get; not while voting is open
 //   kick  {nick}                       (admin) remove someone from the room
 // Nobody but the server ever sees device ids; the room only shows nicknames.
+//
+// Presence: every open page asks GET /api/room every few seconds, which stamps participants.last_seen.
+// The room lists only people seen in the last ONLINE_MS, so closed browsers drop out by themselves.
+// Their place is kept: coming back (reload, unlocked phone) shows them again with no new join.
+// During voting, "N of M" counts everyone seen since the vote started, plus anyone who has voted,
+// so a locked phone doesn't make M shrink.
 const { db, cors, body, fail, getMeta, POLLS, asVersion } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
 
 const NICK_MAX = 32;
+const ONLINE_MS = 60 * 1000;
 
 function cleanNick(s) {
   return String(s || "")
@@ -27,12 +34,21 @@ const setMeta = (k, v) => ({
 });
 
 async function roomState(c, device, admin) {
-  const [st, ver, people, marks] = await c.batch(
+  const now = Date.now();
+  if (device) {
+    // Heartbeat; written at most every 5 s per device.
+    await c.execute({
+      sql: "UPDATE participants SET last_seen = ? WHERE device = ? AND last_seen < ?",
+      args: [now, device, now - 5000],
+    });
+  }
+  const [st, ver, people, marks, started] = await c.batch(
     [
       "SELECT v FROM meta WHERE k = 'room_state'",
       "SELECT v FROM meta WHERE k = 'poll_version'",
-      "SELECT device, nick FROM participants ORDER BY joined_at, nick",
+      "SELECT device, nick, last_seen FROM participants ORDER BY joined_at, nick",
       "SELECT device, team FROM voted WHERE device IN (SELECT device FROM participants)",
+      "SELECT v FROM meta WHERE k = 'room_started_at'",
     ],
     "read"
   );
@@ -45,18 +61,26 @@ async function roomState(c, device, admin) {
     voted[r.team]++;
     perDevice[r.device] = (perDevice[r.device] || 0) + 1;
   }
+  const state = st.rows.length && st.rows[0].v === "voting" ? "voting" : "waiting";
+  const startedAt = started.rows.length ? Number(started.rows[0].v) || 0 : 0;
   let me = null;
-  const participants = people.rows.map((r) => {
+  let total = 0;
+  const participants = [];
+  for (const r of people.rows) {
     const mine = !!device && r.device === device;
     if (mine) me = { nick: r.nick };
-    return { nick: r.nick, me: mine };
-  });
+    const seen = mine ? now : Number(r.last_seen) || 0;
+    const online = now - seen < ONLINE_MS;
+    if (online) participants.push({ nick: r.nick, me: mine });
+    // Waiting: who is here now. Voting: who took part in this vote (seen since it started, or voted).
+    if (state === "voting" ? online || (startedAt && seen >= startedAt) || perDevice[r.device] : online) total++;
+  }
   return {
-    state: st.rows.length && st.rows[0].v === "voting" ? "voting" : "waiting",
+    state,
     version,
     participants,
     me,
-    total: participants.length,
+    total,
     voted,
     done_all: Object.values(perDevice).filter((n) => n === polls.length).length,
     admin,
@@ -85,12 +109,25 @@ module.exports = async function handler(req, res) {
       if (!device) return res.status(400).json({ error: "need device" });
       if (b.agree !== true) return res.status(400).json({ error: "agree" });
       if (!nick || [...nick].length > NICK_MAX) return res.status(400).json({ error: "nick" });
+      const now = Date.now();
       try {
-        await c.execute({
-          sql: `INSERT INTO participants (device, nick, nick_key, joined_at) VALUES (?, ?, ?, ?)
-                ON CONFLICT(device) DO UPDATE SET nick = excluded.nick, nick_key = excluded.nick_key`,
-          args: [device, nick, nickKey(nick), Date.now()],
-        });
+        await c.batch(
+          [
+            // A nickname left behind by a browser that's gone (not seen for a minute) can be taken again,
+            // but only while waiting: during a vote its owner may just have a locked phone.
+            {
+              sql: `DELETE FROM participants WHERE nick_key = ? AND device <> ? AND last_seen < ?
+                    AND COALESCE((SELECT v FROM meta WHERE k = 'room_state'), 'waiting') <> 'voting'`,
+              args: [nickKey(nick), device, now - ONLINE_MS],
+            },
+            {
+              sql: `INSERT INTO participants (device, nick, nick_key, joined_at, last_seen) VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(device) DO UPDATE SET nick = excluded.nick, nick_key = excluded.nick_key, last_seen = excluded.last_seen`,
+              args: [device, nick, nickKey(nick), now, now],
+            },
+          ],
+          "write"
+        );
       } catch (e) {
         if (/UNIQUE|constraint/i.test(String(e && e.message))) return res.status(409).json({ error: "taken" });
         throw e;
@@ -119,6 +156,7 @@ module.exports = async function handler(req, res) {
         await c.execute(setMeta("poll_version", String(asVersion(b.version))));
       } else {
         const stmts = [setMeta("room_state", action === "start" ? "voting" : "waiting")];
+        if (action === "start") stmts.push(setMeta("room_started_at", String(Date.now())));
         if (action === "start" && asVersion(await getMeta(c, "poll_version")) === 2) {
           // The departments the admin's slider shows are the ones people vote on, fixed from here on.
           const { departments, min } = JSON.parse(await getMeta(c, "departments", '{"departments":[],"min":0}'));
