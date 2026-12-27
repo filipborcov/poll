@@ -147,14 +147,34 @@
   }
 
   // scored: [{name, score}] from the board.
-  async function addVote(teamId, scored, voterName) {
+  function addVote(teamId, scored) {
+    return sendBallot(teamId, compact(scored));
+  }
+
+  // Version 2 ballots, see api/_score2.js for the format.
+  // scored: [{name, a, b}], each score 0..10 or null.
+  function addPeople2(scored) {
+    const v = (x) => (x == null ? "" : x);
+    const parts = scored
+      .filter((x) => x.a != null || x.b != null)
+      .map((x) => [window.POLL_CONFIG.ROSTER.indexOf(x.name), v(x.a) + "/" + v(x.b)])
+      .filter(([i]) => i >= 0)
+      .map((p) => p.join("="));
+    return sendBallot("people2", parts.length ? "p2:" + parts.join(",") : "");
+  }
+  // scored: [{id, a}]
+  function addDepts2(scored) {
+    const parts = scored.filter((x) => x.a != null).map((x) => encodeURIComponent(x.id) + "=" + x.a);
+    return sendBallot("depts2", parts.length ? "d2:" + parts.join(",") : "");
+  }
+
+  async function sendBallot(teamId, r) {
     const device = getDeviceId();
     if ((await mineSet()).has(teamId)) {
       const e = new Error(I18N.t("errAlreadyDevice"));
       e.code = "ALREADY";
       throw e;
     }
-    const r = compact(scored);
     if (!r) throw new Error(I18N.t("errEmpty"));
 
     const { res, data } = await api("/api/vote", {
@@ -164,7 +184,6 @@
         team_id: teamId,
         r: r,
         device: device,
-        name: voterName || "",
       }),
     });
 
@@ -186,9 +205,7 @@
     localAdd({
       team_id: teamId,
       r: r,
-      ranking: scored.map((x) => x.name),
       device: device,
-      name: voterName || "",
       ts: Date.now(),
     });
     return data;
@@ -314,6 +331,15 @@
     localClear();
   }
 
+  // Version 2: departments to vote on, and the admin's results.
+  async function getV2(query) {
+    const { res, data } = await api("/api/v2?" + query + "&_=" + Date.now(), { cache: "no-store", headers: adminHeaders() });
+    if (!res.ok || !data) throw new Error((data && data.message) || (data && data.error) || "api " + res.status);
+    return data;
+  }
+  const departments2 = async () => (await getV2("device=" + encodeURIComponent(getDeviceId()))).departments;
+  const results2 = () => getV2("results=1");
+
   // Departments from Teamsite Pro: the saved ones, or, with a workload given, loaded again and saved with it.
   async function departments(min) {
     const { res, data } = await api("/api/departments", {
@@ -350,7 +376,7 @@
 
   window.PollStore = {
     loadPeople, room, roomAction, getAdminKey: () => adminKey,
-    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, pollScores, resetAll, departments,
+    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
     cacheGet: () => ({ votes: localGet() }),

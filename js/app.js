@@ -154,13 +154,36 @@
       .join("");
   }
 
+  // Which poll people will get. Can't be changed while voting is open.
+  function versionHtml(room) {
+    const open = room.state === "voting";
+    return `<div class="version-box">
+        <strong>${t("verTitle")}</strong>
+        <div class="versions">
+          ${[1, 2].map((v) => `<label><input type="radio" name="version" value="${v}" ${room.version === v ? "checked" : ""} ${open ? "disabled" : ""}><span>${t("ver" + v)}</span></label>`).join("")}
+        </div>
+        ${open ? `<p class="muted">${t("verLocked")}</p>` : ""}
+      </div>`;
+  }
+
+  async function changeVersion(e) {
+    if (!e.target.matches('.version-box [name="version"]')) return;
+    try {
+      await PollStore.roomAction("version", { version: Number(e.target.value) });
+    } catch (err) {
+      pushFlash(err.code === "voting_open" ? t("verLocked") : esc(err.message), "error");
+    }
+    route();
+  }
+  root.addEventListener("change", changeVersion);
+
   function adminBarHtml(room) {
     if (!room.admin) return "";
     const main =
       room.state === "waiting"
         ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
         : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
-    return `<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a></div>`;
+    return `${versionHtml(room)}<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a></div>`;
   }
 
   function roomPanelHtml(room) {
@@ -217,10 +240,12 @@
     const room = await PollStore.room();
     if (!room.me) return renderJoin(room);
     if (room.state === "waiting") return renderRoom(room);
+    if (room.version === 2) return Vote2.renderVoting(room);
     return renderPolls(room);
   }
 
   function renderJoin(room) {
+    Vote2.clearDrafts(); // not in the room: a new round, or never joined
     let saved = "";
     try { saved = localStorage.getItem(NICK_KEY) || ""; } catch (_) {}
     root.innerHTML = `
@@ -360,7 +385,10 @@
     }
     el.disabled = true;
     try {
-      const room = await PollStore.roomAction(action, extra);
+      const room = await PollStore.roomAction(action, extra).catch((err) => {
+        if (err.code !== "no_departments" || !confirm(t("startNoDepts"))) throw err;
+        return PollStore.roomAction(action, { people_only: true });
+      });
       if (action === "kick") {
         el.disabled = false;
         return updateRoomPanel(room);
@@ -368,10 +396,12 @@
       route();
     } catch (err) {
       el.disabled = false;
-      showFlash(err.message, "error");
+      showFlash(err.code === "no_departments" ? t("errNoDepts") : err.message, "error");
     }
   }
   root.addEventListener("click", roomClick);
+
+  const Vote2 = initVote2({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml });
 
 
   async function renderVote(teamId) {
@@ -547,6 +577,7 @@
     document.title = t("resultsTitle") + " — " + cfg.TITLE;
     root.innerHTML = `<p style="color:#595959;text-align:center;padding:3rem">${t("loadingResults")}</p>`;
 
+    const room = await PollStore.room();
     const allVotes = await PollStore.loadVotes();
     const total = await PollStore.totalBallots(allVotes);
     const ping = await PollStore.ping();
@@ -641,13 +672,15 @@
         <a class="back" href="#/">${t("home")}</a>
         <h1>${t("results")}</h1>
         <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t("toRoom")}</a></p>
-        <p class="subtitle">${t("ballotsLine", { n: total })}</p>
+        ${room.version === 2 ? "" : `<p class="subtitle">${t("ballotsLine", { n: total })}</p>`}
         <p class="subtitle">${
           ping.ok
             ? t("dbOnlineBallots", { n: ping.count || 0 })
             : t("dbDownErr", { e: ping.error || "" })
         }</p>
       </header>
+
+      <section class="dept-box" id="version-box">${versionHtml(room)}<p class="muted">${t("verDesc")}</p></section>
 
       <div class="reset-box">
         <div>
@@ -659,8 +692,8 @@
 
       <section class="dept-box" id="departments"></section>
 
-      ${summaryHtml}
-      <div class="admin-grid">${cardsParts.join("")}</div>`;
+      ${room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
+      <div class="admin-grid">${cardsParts.join("")}</div>`}`;
 
     async function doReset() {
       if (!confirm(t("resetConfirm"))) return;

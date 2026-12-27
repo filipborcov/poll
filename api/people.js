@@ -110,6 +110,19 @@ const setMeta = (c, k, v) =>
     args: [k, v],
   });
 
+// Everyone in ballot order; gone = not in the poll: left ClickUp, or part-time in Teamsite Pro.
+async function listPeople(c) {
+  await setup(c);
+  const partTime = new Set(JSON.parse(await getMeta(c, "part_time", "[]")));
+  return (await readPeople(c)).map((p) => ({
+    idx: Number(p.idx),
+    cu: Number(p.cu),
+    name: p.name,
+    photo: p.photo,
+    gone: !!Number(p.gone) || partTime.has(Number(p.cu)),
+  }));
+}
+
 module.exports = async function handler(req, res) {
   cors(res);
   res.setHeader("Cache-Control", "no-store");
@@ -132,14 +145,10 @@ module.exports = async function handler(req, res) {
         ]);
       }
     }
-    const partTime = new Set(JSON.parse(await getMeta(c, "part_time", "[]")));
-    const people = (await readPeople(c)).map((p) => ({
-      name: p.name,
-      photo: p.photo,
-      left: !!Number(p.gone) || partTime.has(Number(p.cu)),
-    }));
+    const people = (await listPeople(c)).map((p) => ({ name: p.name, photo: p.photo, left: p.gone }));
     return res.status(200).json({ people });
   } catch (e) {
     return fail(res, e);
   }
 };
+module.exports.listPeople = listPeople;

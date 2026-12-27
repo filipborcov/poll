@@ -172,6 +172,11 @@ function fail(res, e) {
   return res.status(500).json({ error: "server error", message: "Server error, please try again" });
 }
 
-const TEAMS = ["speed", "comm", "nobug", "amount", "punct", "ai"];
+// Polls of each version. The admin picks the version (meta "poll_version"); both keep their own ballots.
+const POLLS = {
+  1: ["speed", "comm", "nobug", "amount", "punct", "ai"],
+  2: ["people2", "depts2"],
+};
+const asVersion = (v) => (String(v) === "2" ? 2 : 1);
 
-module.exports = { db, getMeta, cors, body, fail, TEAMS };
+module.exports = { db, getMeta, cors, body, fail, POLLS, asVersion };
