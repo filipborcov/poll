@@ -120,9 +120,11 @@
     return promise;
   }
 
+  let ballotCounts = null; // {team: ballots}, as counted by the server
   async function loadVotes(force) {
     try {
       const data = await fetchVotes(force);
+      ballotCounts = data.counts || null;
       return data.votes.map(expand);
     } catch (e) {
       console.warn("api load failed", e);
@@ -207,9 +209,11 @@
     if (!res.ok) {
       throw new Error((data && data.message) || (data && data.error) || I18N.t("errSave", { s: res.status }));
     }
+    const { login } = (await fetchVotes().catch(() => null)) || {};
     votesReq = null; // next read must include this vote
 
-    localAdd({
+    // With the ClickUp login no copy of the ballot stays in the browser either.
+    if (login !== "clickup") localAdd({
       team_id: teamId,
       r: r,
       device: device,
@@ -224,8 +228,11 @@
     // Local copies too (only those newer than the last reset): a read served a moment
     // before our own write might not show it yet.
     let resetAt = 0;
-    try { resetAt = (await fetchVotes()).reset_at || 0; } catch (_) {}
+    let login = "nick";
+    try { ({ reset_at: resetAt, login } = await fetchVotes()); } catch (_) {}
+    resetAt = resetAt || 0;
     for (const tid of await mineSet()) ids[tid] = true;
+    if (login === "clickup") return ids; // someone else may have voted in this browser: only the server knows
     for (const v of localGet().filter((x) => (x.ts || 0) > resetAt)) {
       if (v.device === device) ids[v.team_id] = true;
     }
@@ -271,7 +278,7 @@
       .map((name) => ({ name, votes: cnt[name], score: cnt[name] ? sum[name] / cnt[name] : null }))
       .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.votes - a.votes || a.name.localeCompare(b.name));
     ranked.forEach((item, i) => (item.place = i + 1));
-    return { ranked, vote_count: voteCount, name: team.name, member_count: team.members.length };
+    return { ranked, vote_count: ballotCounts ? ballotCounts[teamId] || 0 : voteCount, name: team.name, member_count: team.members.length };
   }
 
   // Admin key comes from the admin page URL (#/admin?key=...), never from this file.
@@ -413,6 +420,7 @@
 
   async function totalBallots(allVotes) {
     const teams = window.POLL_CONFIG.TEAMS || {};
+    if (ballotCounts) return Object.keys(teams).reduce((a, id) => a + (ballotCounts[id] || 0), 0);
     return (allVotes || (await loadVotes())).filter((v) => v.team_id in teams).length;
   }
 

@@ -21,7 +21,7 @@ module.exports = async function handler(req, res) {
     const at = Date.now();
     await c.batch(
       [
-        { sql: "INSERT INTO votes_archive (reset_at, team, device, name, r, ts) SELECT ?, team, device, name, r, ts FROM votes", args: [at] },
+        { sql: "INSERT INTO votes_archive (reset_at, team, device, name, r, ts, w) SELECT ?, team, device, name, r, ts, w FROM votes", args: [at] },
         "DELETE FROM votes",
         "DELETE FROM voted",
         "DELETE FROM participants",

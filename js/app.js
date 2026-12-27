@@ -89,9 +89,16 @@
       if (path.startsWith("/vote/") || path === "/admin") await PollStore.loadPeople();
       if (path === "/" || path === "") await renderHome();
       else if (path.startsWith("/vote/")) await renderVote(path.split("/")[2]);
+      else if (path === "/login-test") renderLoginTest(params);
       else if (path === "/admin") await renderAdmin(params.get("key") || "");
       else await renderHome();
       applyPendingFlash();
+      // Back from ClickUp without getting in: say why, once.
+      const why = params.get("login");
+      if (why) {
+        history.replaceState(null, "", "#/");
+        if (["off", "agree", "expired", "denied", "not_member", "failed"].includes(why)) showFlash(t("login_" + why), "error");
+      }
     } catch (e) {
       root.innerHTML = `<div class="hero"><h1>${t("error")}</h1><p class="subtitle">${e.message}</p>
         <a class="back" href="#/">${t("home")}</a></div>`;
@@ -142,7 +149,7 @@
     if (!document.hidden && liveNow) liveNow();
   });
 
-  const modeOf = (room) => (!room.me ? "join" : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.state);
+  const modeOf = (room) => (!room.me ? "join " + room.login : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.state);
 
   // Re-render when the room moves to another stage (e.g. the admin started the vote).
   function watchRoom(room, onSame, ms) {
@@ -163,9 +170,77 @@
       .map(
         (p) => `<span class="chip ${p.me ? "me" : ""}">${avatar(p.nick)}<span class="chip-name">${esc(p.nick)}</span>${
           p.me ? `<small>(${t("you")})</small>` : ""
-        }${room.admin ? `<button type="button" class="chip-x" data-kick="${esc(p.nick)}" title="${t("kick")}" aria-label="${t("kick")}">×</button>` : ""}</span>`
+        }${p.group ? `<small>${t("group_" + p.group)}</small>` : ""}${room.admin ? `<button type="button" class="chip-x" data-kick="${esc(p.nick)}" title="${t("kick")}" aria-label="${t("kick")}">×</button>` : ""}</span>`
       )
       .join("");
+  }
+
+  // While voting: who has already voted and who hasn't. Never how.
+  function rosterHtml(room) {
+    const list = room.roster || [];
+    if (!list.length) return "";
+    const chip = (p) => `<span class="chip ${p.me ? "me" : ""} ${p.done ? "voted" : ""}">${avatar(p.nick)}<span class="chip-name">${esc(p.nick)}</span>${
+      p.me ? `<small>(${t("you")})</small>` : ""
+    }${p.group ? `<small>${t("group_" + p.group)}</small>` : ""}${p.done ? `<b aria-hidden="true">✓</b>` : ""}</span>`;
+    const part = (done) => {
+      const l = list.filter((p) => p.done === done);
+      return l.length ? `<h3>${t(done ? "whoVoted" : "whoNot")}: ${l.length}</h3><div class="room-field">${l.map(chip).join("")}</div>` : "";
+    };
+    return `<section class="room-card roster">${part(true)}${part(false)}${groupsLine(room)}</section>`;
+  }
+
+  // ClickUp login: how many people of each category have voted, per poll.
+  function groupsLine(room) {
+    if (!room.groups || room.state !== "voting") return "";
+    const name = (id) => (id === "people2" ? t("stage1") : id === "depts2" ? t("stage2") : (cfg.TEAMS[id] || {}).name || id);
+    return `<div class="group-votes">${Object.keys(room.voted)
+      .map((id) => `<p><b>${name(id)}:</b> ${["m", "t", "p"].map((g) => `${t("group_" + g)} ${t("ofN", { a: room.groups[g].voted[id] || 0, b: room.groups[g].total })}`).join(" · ")}</p>`)
+      .join("")}</div>`;
+  }
+
+  function updateRoster(room) {
+    const el = document.getElementById("roster");
+    if (!el) return;
+    const html = rosterHtml(room);
+    if (el.dataset.html !== html) el.innerHTML = el.dataset.html = html;
+  }
+
+  // How people enter. ClickUp can be switched on only after a real test sign-in.
+  function loginHtml(room) {
+    const { configured, tested } = room.clickup || {};
+    const open = room.state === "voting";
+    const off = (v) => open || (v === "clickup" && room.login !== "clickup" && !(configured && tested));
+    const note = open ? "verLocked" : !configured ? "loginNoKeys" : !tested ? "loginNotTested" : "loginReady";
+    return `<div class="version-box login-box">
+        <strong>${t("loginTitle")}</strong>
+        <div class="versions">
+          ${["nick", "clickup"].map((v) => `<label><input type="radio" name="login" value="${v}" ${room.login === v ? "checked" : ""} ${off(v) ? "disabled" : ""}><span>${t("loginBy_" + v)}</span></label>`).join("")}
+        </div>
+        <p class="muted">${t(note)}</p>
+        ${configured ? `<a class="btn secondary" href="/api/clickup?start=test">${t("loginTest")}</a>` : ""}
+      </div>`;
+  }
+
+  async function changeLogin(e) {
+    if (!e.target.matches('.login-box [name="login"]')) return;
+    try {
+      await PollStore.roomAction("login", { login: e.target.value });
+    } catch (err) {
+      const known = { voting_open: "verLocked", not_tested: "loginNotTested", mixed: "errMixed" }[err.code];
+      pushFlash(known ? t(known) : esc(err.message), "error");
+    }
+    route();
+  }
+  root.addEventListener("change", changeLogin);
+
+  // Where a test sign-in ends: who ClickUp says you are and your category. Nobody joins the room this way.
+  function renderLoginTest(params) {
+    const name = params.get("name");
+    const group = ["m", "t", "p"].includes(params.get("group")) ? params.get("group") : "t";
+    root.innerHTML = `<div class="hero"><h1>${t(name ? "testOk" : "testUnknown")}</h1>
+      <p class="subtitle">${name ? `<strong>${esc(name)}</strong>, ${t("group_" + group)}` : t("login_not_member")}</p>
+      ${name ? `<p class="subtitle">${t("testNext")}</p>` : ""}
+      <a class="back" href="#/admin">${t("toResults")}</a></div>`;
   }
 
   // Which poll people will get. Can't be changed while voting is open.
@@ -185,7 +260,7 @@
     try {
       await PollStore.roomAction("version", { version: Number(e.target.value) });
     } catch (err) {
-      pushFlash(err.code === "voting_open" ? t("verLocked") : esc(err.message), "error");
+      pushFlash(err.code === "voting_open" ? t("verLocked") : err.code === "mixed" ? t("errMixed") : esc(err.message), "error");
     }
     route();
   }
@@ -231,12 +306,14 @@
     }
   }
 
+  let shownRoom = null; // the last state of the room, for the privacy policy
   function openRules() {
+    const room = shownRoom;
     const bg = document.createElement("div");
     bg.className = "modal-bg";
     bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
         <h2 id="rules-h">${t("rulesTitle")}</h2>
-        <div class="rules">${t("rulesHtml")}</div>
+        <div class="rules">${t(room && room.login === "clickup" ? "rulesCuHtml" : "rulesHtml")}</div>
         <button type="button" class="btn primary" data-close>${t("close")}</button>
       </div>`;
     const close = () => {
@@ -256,7 +333,8 @@
     document.title = cfg.TITLE;
     root.innerHTML = LOADING;
     const room = await PollStore.room();
-    if (!room.me) return renderJoin(room);
+    shownRoom = room;
+    if (!room.me) return room.login === "clickup" ? renderClickupJoin(room) : renderJoin(room);
     if (room.state === "waiting") return renderRoom(room);
     if (room.version === 2) return Vote2.renderVoting(room);
     return renderPolls(room);
@@ -306,6 +384,32 @@
         btn.disabled = false;
         err.textContent = e2.code === "taken" ? t("errTaken") : e2.code === "nick" ? t("errNick") : e2.message;
       }
+    });
+    watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
+  }
+
+  // The only way in when the admin has switched on the ClickUp login. ClickUp sends people straight to the room.
+  function renderClickupJoin(room) {
+    Vote2.clearDrafts();
+    root.innerHTML = `
+      <div id="flash" class="flash-wrap"></div>
+      <header class="hero">
+        <h1>${cfg.TITLE}</h1>
+      </header>
+      <form class="join-card" id="join-form" novalidate>
+        <p>${t("cuExplain")}</p>
+        <label class="agree"><input type="checkbox" id="agree"><span>${t("agreeHtml")}</span></label>
+        <div class="join-err" id="join-err" role="alert"></div>
+        <button type="submit" class="btn primary big join-btn">${t("cuEnter")}</button>
+      </form>
+      ${room.admin ? `<p class="admin-note">${t("adminNoteCu")}</p>${roomPanelHtml(room)}` : ""}`;
+    document.getElementById("join-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!document.getElementById("agree").checked) {
+        document.getElementById("join-err").textContent = t("errAgree");
+        return;
+      }
+      location.href = "/api/clickup?start=join&agree=1";
     });
     watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
   }
@@ -365,6 +469,7 @@
           <span class="pill live" id="done-all">${t("doneAll", { a: room.done_all, b: room.total })}</span></div>
       </header>
       <section class="teams">${teamsHtml}</section>
+      <div id="roster">${doneCount === entries.length ? rosterHtml(room) : ""}</div>
       ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
 
     watchRoom(
@@ -375,6 +480,7 @@
         }
         const d = document.getElementById("done-all");
         if (d) d.textContent = t("doneAll", { a: next.done_all, b: next.total });
+        if (doneCount === entries.length) updateRoster(next);
       },
       3000
     );
@@ -419,7 +525,7 @@
   }
   root.addEventListener("click", roomClick);
 
-  const Vote2 = initVote2({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml });
+  const Vote2 = initVote2({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml, rosterHtml, updateRoster });
 
 
   async function renderVote(teamId) {
@@ -438,10 +544,12 @@
       location.hash = "#/";
       return;
     }
+    // Signed in through ClickUp we know who this is: nobody rates themselves (the server refuses it too).
+    const members = team.members.filter((m) => room.login !== "clickup" || m !== room.me.nick);
     document.title = team.name + " — " + cfg.TITLE;
     document.body.classList.add("vote-mode");
     // Shuffle the starting order so nobody gets an edge from position in the "no idea" tray.
-    const order = team.members.slice();
+    const order = members.slice();
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
@@ -468,13 +576,13 @@
         </div>
       </div>
       <div class="actions sticky-actions">
-        <span class="pill" id="rank-count">${t("rated", { a: 0, b: team.members.length })}</span>
+        <span class="pill" id="rank-count">${t("rated", { a: 0, b: members.length })}</span>
         <span class="pill live" id="live-count">${t("votedOf", { a: room.voted[teamId] || 0, b: room.total })}</span>
         <button type="button" class="btn primary" id="submit-btn">${t("submit")}</button>
       </div>`;
 
     const boardApi = initBoard(document.getElementById("board"), () => {
-      document.getElementById("rank-count").textContent = t("rated", { a: boardApi.scores().length, b: team.members.length });
+      document.getElementById("rank-count").textContent = t("rated", { a: boardApi.scores().length, b: members.length });
     });
 
     if (pendingRestore && pendingRestore.teamId === teamId) boardApi.restore(pendingRestore.cards);
@@ -490,7 +598,7 @@
     const btn = document.getElementById("submit-btn");
     btn.addEventListener("click", async () => {
       const scored = boardApi.scores();
-      const expected = new Set(team.members);
+      const expected = new Set(members);
       if (!scored.length || scored.some((x) => !expected.has(x.name))) {
         showFlash(t("needOne"), "error");
         return;
@@ -762,6 +870,8 @@
 
       <section class="dept-box" id="version-box">${versionHtml(room)}<p class="muted">${t("verDesc")}</p></section>
 
+      <section class="dept-box">${loginHtml(room)}</section>
+
       <section class="dept-box" id="groups">${Vote2.groupsHtml(tags)}</section>
 
       <div class="reset-box">
@@ -774,7 +884,7 @@
 
       <section class="dept-box" id="departments"></section>
 
-      ${room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
+      ${room.state === "voting" ? `<div class="note-banner">${t("resultsClosed")}</div><div id="roster">${rosterHtml(room)}</div>` : room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
       <div class="admin-grid">${cardsParts.join("")}</div>`}`;
 
     async function doReset() {
@@ -790,6 +900,13 @@
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
+    if (room.state === "voting") {
+      live(async () => {
+        const next = await PollStore.room();
+        if (next.state !== "voting") return route(); // closed: the results can be shown
+        updateRoster(next);
+      }, 3000);
+    }
     initDepartments(document.getElementById("departments"), departments);
   }
 

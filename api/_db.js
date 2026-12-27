@@ -131,10 +131,17 @@ function purgeOld(c) {
 
 // Columns added after the table first went live (ALTER TABLE ADD COLUMN can't say IF NOT EXISTS).
 async function addColumns(c) {
-  try {
-    await c.execute("ALTER TABLE participants ADD COLUMN last_seen INTEGER NOT NULL DEFAULT 0");
-  } catch (e) {
-    if (!/duplicate column/i.test(String(e && e.message))) throw e;
+  for (const col of [
+    "participants ADD COLUMN last_seen INTEGER NOT NULL DEFAULT 0",
+    "participants ADD COLUMN grp TEXT NOT NULL DEFAULT ''", // category of someone who came in through ClickUp: m, t or p
+    "votes ADD COLUMN w INTEGER NOT NULL DEFAULT 1", // weight, see vote.js
+    "votes_archive ADD COLUMN w INTEGER NOT NULL DEFAULT 1",
+  ]) {
+    try {
+      await c.execute("ALTER TABLE " + col);
+    } catch (e) {
+      if (!/duplicate column/i.test(String(e && e.message))) throw e;
+    }
   }
 }
 

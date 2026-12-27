@@ -5,7 +5,10 @@
 //            Either may be empty (not rated); a person nobody rated isn't on the ballot at all.
 //   depts2   "d2:" + "id=score" pairs, the department id is URI-encoded. No pairs = the voter knows none of them.
 //
-// Results per person: s1 and s2 are plain averages; s3 is the average score of the person's departments,
+// With the ClickUp login a people ballot (of either version) is stored as one row per rated person (splitPeople), each with a weight:
+// 2 when voter and person are in the same category, otherwise 1 (see vote.js). Without that login it is always 1.
+//
+// Results per person: s1 and s2 are averages by that weight, (10·2 + 4·1) / 3 = 8; s3 is the average score of the person's departments,
 // weighted by the person's hours there; total = s1 * s2 * s3. A missing score makes the total missing too.
 const PEOPLE_BALLOT = /^p2:\d{1,3}=(?:(?:10|\d)\/(?:10|\d)?|\/(?:10|\d))(?:,\d{1,3}=(?:(?:10|\d)\/(?:10|\d)?|\/(?:10|\d)))*$/;
 const DEPTS_BALLOT = /^d2:(?:[\w.!~*'()%-]+=(?:10|\d)(?:,[\w.!~*'()%-]+=(?:10|\d))*)?$/;
@@ -21,37 +24,38 @@ function deptIds(r) {
   }
 }
 
+// "p2:3=7/8,5=/2" -> [{idx: 3, r: "p2:3=7/8"}, {idx: 5, r: "p2:5=/2"}]
+const splitPeople = (r) => [...pairs(r)].map(([idx, s]) => ({ idx: Number(idx), r: `${r.slice(0, 3)}${idx}=${s}` }));
+
 function tally() {
   const m = new Map();
   return {
-    add(k, v) {
-      const x = m.get(k) || { sum: 0, votes: 0 };
-      x.sum += Number(v);
+    add(k, v, w = 1) {
+      const x = m.get(k) || { sum: 0, weight: 0, votes: 0 };
+      x.sum += Number(v) * w;
+      x.weight += w;
       x.votes++;
       m.set(k, x);
     },
     get(k) {
       const x = m.get(k);
-      return x ? { score: x.sum / x.votes, votes: x.votes } : { score: null, votes: 0 };
+      return x ? { score: x.sum / x.weight, votes: x.votes } : { score: null, votes: 0 };
     },
   };
 }
 
 // people: [{idx, cu, name, gone, group}]; departments: [{id, name, parent, vep, people: [{id, name, hours}]}];
-// votes: [{team, r}]
-function results(people, departments, votes) {
+// votes: [{team, r, w}]; ballots: {people2, depts2} = how many people voted
+function results(people, departments, votes, ballots) {
   const t1 = tally(), t2 = tally(), td = tally();
-  const ballots = { people2: 0, depts2: 0 };
   for (const v of votes) {
     if (v.team === "people2" && PEOPLE_BALLOT.test(v.r)) {
-      ballots.people2++;
       for (const [idx, s] of pairs(v.r)) {
         const [a, b] = s.split("/");
-        if (a !== "") t1.add(Number(idx), a);
-        if (b !== "") t2.add(Number(idx), b);
+        if (a !== "") t1.add(Number(idx), a, Number(v.w) || 1);
+        if (b !== "") t2.add(Number(idx), b, Number(v.w) || 1);
       }
     } else if (v.team === "depts2" && DEPTS_BALLOT.test(v.r)) {
-      ballots.depts2++;
       for (const [id, s] of pairs(v.r)) td.add(decodeURIComponent(id), s);
     }
   }
@@ -89,4 +93,4 @@ function results(people, departments, votes) {
   };
 }
 
-module.exports = { PEOPLE_BALLOT, DEPTS_BALLOT, deptIds, results };
+module.exports = { PEOPLE_BALLOT, DEPTS_BALLOT, deptIds, splitPeople, results };

@@ -5,7 +5,7 @@
   const STAGES = ["people2", "depts2"];
   const GROUPS = ["m", "t", "p"]; // managers, technical, part-time
 
-  window.initVote2 = function ({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml }) {
+  window.initVote2 = function ({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml, rosterHtml, updateRoster }) {
     const t = I18N.t;
     const cfg = window.POLL_CONFIG;
 
@@ -55,9 +55,12 @@
       renderDone(room);
     }
 
+    const isSelf = (room, name) => room.login === "clickup" && name === room.me.nick;
+
     async function renderPeople(room) {
       await PollStore.loadPeople();
-      const people = cfg.PEOPLE2.map((p) => p.name);
+      // Signed in through ClickUp we know who this is: nobody rates themselves (the server refuses it too).
+      const people = cfg.PEOPLE2.map((p) => p.name).filter((name) => !isSelf(room, name));
       const groupOf = Object.fromEntries(cfg.PEOPLE2.map((p) => [p.name, p.group]));
       const draft = readDraft("people2");
       // Shuffled once, so nobody gets an edge from their place in the list.
@@ -118,7 +121,7 @@
           if (!sent) {
             await PollStore.loadPeople(); // a ballot stores the positions in today's list
             const p = readDraft("people2");
-            await sendPeople(p.order.filter((key) => p.rows[key] && !p.rows[key].skip).map((key) => ({ key, ...p.rows[key] }))).catch((e) => {
+            await sendPeople(p.order.filter((key) => p.rows[key] && !p.rows[key].skip && !isSelf(room, key)).map((key) => ({ key, ...p.rows[key] }))).catch((e) => {
               if (e.code !== "ALREADY") throw e; // sent before, only the departments failed then
             });
           }
@@ -239,8 +242,9 @@
         <div id="flash" class="flash-wrap"></div>
         ${stepper(2)}
         <header class="hero"><h1>${t("wait2")}</h1><p class="subtitle">${t("wait2Desc")}</p></header>
+        <div id="roster">${rosterHtml(room)}</div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
-      watchRoom(room, null, 3000);
+      watchRoom(room, updateRoster, 3000);
     }
 
     function renderDone(room) {
@@ -251,10 +255,12 @@
         ${stepper(3)}
         <header class="hero"><h1>${t("done2")}</h1><p class="subtitle">${t("waitOthers")}</p>
           <p style="margin-top:12px"><span class="pill live" id="done-all">${line(room)}</span></p></header>
+        <div id="roster">${rosterHtml(room)}</div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
       watchRoom(room, (next) => {
         const el = document.getElementById("done-all");
         if (el) el.textContent = line(next);
+        updateRoster(next);
       }, 3000);
     }
 
