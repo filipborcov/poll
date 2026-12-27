@@ -281,19 +281,20 @@
   // A new tab where the admin sees what everyone sees.
   const participantLink = () => `<a class="btn secondary" href="${location.pathname}#/?as=participant" target="_blank" rel="noopener">${t("asParticipant")}</a>`;
 
-  const startStopHtml = (room) =>
+  // Next to the admin's own ballot the button says "for everyone": that page has a "Finish voting" of its own.
+  const startStopHtml = (room, stop) =>
     room.state === "waiting"
       ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
-      : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
+      : `<button type="button" class="btn secondary" id="btn-stop">${t(stop)}</button>`;
 
   // The same button on top of the admin page, with the number of people it is for.
   const adminTopHtml = (room) =>
-    `<div class="room-admin">${startStopHtml(room)}</div>
+    `<div class="room-admin">${startStopHtml(room, "stopBtn")}</div>
       <p class="muted" style="margin-top:14px">${t("roomCount", { n: room.total })}${room.state === "waiting" && !room.total ? `. ${t("startEmpty")}` : ""}</p>`;
 
   function adminBarHtml(room) {
     if (!room.admin) return "";
-    return `${versionHtml(room)}<div class="room-admin">${startStopHtml(room)}<a class="btn secondary" href="#/admin">${t("toResults")}</a>${participantLink()}</div>
+    return `${versionHtml(room)}<div class="room-admin">${startStopHtml(room, "stopAllBtn")}<a class="btn secondary" href="#/admin">${t("toResults")}</a>${participantLink()}</div>
       <p class="muted admin-only">${t("adminOnly")}</p>`;
   }
 
@@ -505,6 +506,8 @@
     );
   }
 
+  let toResults = false; // voting was just finished: the admin page opens at the results
+
   // Room buttons (delegated, since the room panel is re-rendered by the live updates).
   async function roomClick(e) {
     const rules = e.target.closest("[data-rules]");
@@ -535,6 +538,10 @@
       if (action === "kick") {
         el.disabled = false;
         return updateRoomPanel(room);
+      }
+      if (action === "stop") {
+        toResults = true;
+        if (!location.hash.startsWith("#/admin")) return void (location.hash = "#/admin"); // hashchange renders it
       }
       route();
     } catch (err) {
@@ -917,8 +924,8 @@
 
       <section class="dept-box" id="departments"></section>
 
-      ${room.state === "voting" ? `<div class="note-banner">${t("resultsClosed")}</div><div id="roster">${rosterHtml(room)}</div>` : room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
-      <div class="admin-grid">${cardsParts.join("")}</div>`}`;
+      <div id="results">${room.state === "voting" ? `<div class="note-banner">${t("resultsClosed")}</div><div id="roster">${rosterHtml(room)}</div>` : room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
+      <div class="admin-grid">${cardsParts.join("")}</div>`}</div>`;
 
     async function doReset() {
       if (!confirm(t("resetConfirm"))) return;
@@ -944,6 +951,8 @@
       if (top && top.dataset.html !== html) top.innerHTML = top.dataset.html = html;
     }, 3000);
     initDepartments(document.getElementById("departments"), departments);
+    if (toResults && room.state !== "voting") document.getElementById("results").scrollIntoView();
+    toResults = false;
   }
 
   renderLangSwitch();
