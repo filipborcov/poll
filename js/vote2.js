@@ -67,7 +67,7 @@
         draft,
         fields: ["a", "b"],
         head: `<div class="rate-head" aria-hidden="true"><span>${t("person")}</span>
-          ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}<span class="rate-skip">${t("dontKnow")}</span></div>`,
+          ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}<span class="rate-skip"><b>${t("dontKnow1")}</b><small>${t("dontKnow2")}</small></span></div>`,
         group: (name) => groupOf[name],
         row: (name, d) => `
           <div class="rate-who">${avatar(name)}<strong>${esc(name)}</strong></div>
@@ -115,7 +115,7 @@
         <div id="flash" class="flash-wrap"></div>
         ${stepper(n)}
         <p class="subtitle rate-hint">${t(n === 1 ? "p2Hint" : "d2Hint")}</p>
-        <div class="rate rate-${n}" style="--rows:${draft.order.length + GROUPS.filter((g) => group && draft.order.some((k) => group(k) === g)).length}">${head}
+        <div class="rate rate-${n}">${head}
           ${draft.order.map((key, i) => `${heading(i)}<div class="rate-row ${of(key).skip ? "skipped" : ""}" data-i="${i}">${row(key, of(key))}</div>`).join("")}
         </div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}
