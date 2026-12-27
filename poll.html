@@ -2306,10 +2306,12 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       renderDone(room);
     }
 
+    const isSelf = (room, name) => room.login === "clickup" && name === room.me.nick;
+
     async function renderPeople(room) {
       await PollStore.loadPeople();
       // Signed in through ClickUp we know who this is: nobody rates themselves (the server refuses it too).
-      const people = cfg.PEOPLE2.map((p) => p.name).filter((name) => room.login !== "clickup" || name !== room.me.nick);
+      const people = cfg.PEOPLE2.map((p) => p.name).filter((name) => !isSelf(room, name));
       const groupOf = Object.fromEntries(cfg.PEOPLE2.map((p) => [p.name, p.group]));
       const draft = readDraft("people2");
       // Shuffled once, so nobody gets an edge from their place in the list.
@@ -2370,7 +2372,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
           if (!sent) {
             await PollStore.loadPeople(); // a ballot stores the positions in today's list
             const p = readDraft("people2");
-            await sendPeople(p.order.filter((key) => p.rows[key] && !p.rows[key].skip).map((key) => ({ key, ...p.rows[key] }))).catch((e) => {
+            await sendPeople(p.order.filter((key) => p.rows[key] && !p.rows[key].skip && !isSelf(room, key)).map((key) => ({ key, ...p.rows[key] }))).catch((e) => {
               if (e.code !== "ALREADY") throw e; // sent before, only the departments failed then
             });
           }
