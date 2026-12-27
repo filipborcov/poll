@@ -986,8 +986,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       rulesHtml: "<ol><li><strong>Voting is anonymous.</strong> Nobody sees who voted how: ballots are stored separately from nicknames and are not linked to you.</li><li><strong>Results will be published</strong> in the company's general chat, for internal company use only.</li><li><strong>Your nickname is visible</strong> to everyone in the waiting room, together with how many people have voted (but not for whom). Everyone in the vote sees who has already voted, but not how.</li><li><strong>Storage.</strong> We keep only your nickname and the anonymous ballots, for this internal vote only, and share them with no one outside the company. Data is kept for no longer than six months, then deleted. Nicknames are deleted earlier, when a new round starts; you can also ask the admin to remove yours.</li></ol>",
       errNick: "Enter a nickname (up to 32 characters).", errAgree: "Tick “I agree to the privacy policy” first.", errTaken: "This nickname is taken, pick another one.",
       roomTitle: "Waiting room", roomWait: "Waiting for the admin to start the vote…", roomCount: "In the room: {n}", roomEmpty: "Nobody here yet",
-      you: "you", leave: "Leave the room", startBtn: "Start the vote", stopBtn: "Back to the waiting room",
-      stopConfirm: "Close voting and send everyone back to the waiting room? Votes already cast are kept.",
+      you: "you", leave: "Leave the room", startBtn: "Start the vote", stopBtn: "Finish voting and show the results", stopAllBtn: "Finish voting for everyone and show the results",
+      stopConfirm: "Finish voting for everyone and show you the results? Votes already cast are kept, but nobody can vote after this until you start the vote again.",
       kick: "Remove", kickConfirm: "Remove “{nick}” from the room?", adminNote: "You are the admin. To vote yourself, enter a nickname and join the room.",
       votedOf: "Voted: {a} of {b}", doneAll: "Finished all polls: {a} of {b}", votingOpen: "The vote has started!",
       toRoom: "Waiting room →", toResults: "Results →",
@@ -1045,7 +1045,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       depErr: "Could not load departments: {e}",
       verTitle: "How people vote",
       verDesc: "Ballots of both versions are kept separately. Results below are for the selected version.",
-      verLocked: "Voting is open. To change the version, return everyone to the waiting room first.",
+      verLocked: "Voting is open. To change the version, finish the voting first.",
       ver1: "Version 1: people on a 0–100 scale",
       ver2: "Version 2: team, then departments",
       errNoDepts: "There are no departments to vote on. Load them on the results page first.",
@@ -1075,7 +1075,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "The departments came without hours, so score 3 and the total can't be calculated. Once Teamsite Pro sends hours, load the departments again.",
       r2Unmatched: "In departments but not among the people in the vote: {names}",
       r2Depts: "Department scores",
-      startNoDepts: "No departments are loaded, so only stage 1 (Team) is possible now. Stage 2 and the total come later: return everyone to the waiting room, load the departments and start again. Votes already cast are kept. Start with stage 1 only?",
+      startNoDepts: "No departments are loaded, so only stage 1 (Team) is possible now. Stage 2 and the total come later: finish the voting, load the departments and start again. Votes already cast are kept. Start with stage 1 only?",
       wait2: "Thank you! Your scores for the team are saved.",
       wait2Desc: "Department voting will open a bit later. Keep this page open.",
       asParticipant: "Open as a participant",
@@ -1111,7 +1111,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       startEmpty: "The vote can be started when someone is in the room",
       login_not_admin: "This ClickUp account is not the admin of the vote.",
       login_admin_ip: "You are the admin, but the admin page does not open from this network. Use the office network.",
-      resultsClosed: "Voting is open, so the results are hidden: together with the list of who has voted they would show who voted how. They open when you return everyone to the waiting room.",
+      resultsClosed: "Voting is open, so the results are hidden: together with the list of who has voted they would show who voted how. They open when you finish the voting.",
       rulesCuHtml: "<ol><li><strong>Voting is anonymous.</strong> Ballots are stored without a name, category or exact time and are not linked to you.</li><li><strong>ClickUp tells us only who you are.</strong> We use it to let you in, to find your category and to make sure everyone votes once. Access to your ClickUp is not stored.</li><li><strong>Everyone in the vote sees</strong> your name, your category and whether you have voted, but not how.</li><li><strong>A score within your own category counts double.</strong> You can't rate yourself. For this, each score is stored separately, marked only as double or single.</li><li><strong>Results will be published</strong> in the company's general chat, for internal company use only.</li><li><strong>Storage.</strong> Data is kept for no longer than six months, then deleted. Names and the marks of who voted are deleted earlier, when a new round starts.</li></ol>",
       groupsTitle: "People categories",
       groupsDesc: "Used in version 2. Categories come from the Teamsite Pro tags “manager” and “part-time”; everyone else is in the Technical department. Change a tag in Teamsite Pro and load the data again. Part-time people are not shown in version 1.",
@@ -1140,8 +1140,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       rulesHtml: "<ol><li><strong>Balsavimas anoniminis.</strong> Niekas nemato, kas kaip balsavo: biuleteniai saugomi atskirai nuo slapyvardžių ir nesiejami su jumis.</li><li><strong>Rezultatai bus paskelbti</strong> bendrame įmonės pokalbyje, tik vidiniam įmonės naudojimui.</li><li><strong>Jūsų slapyvardį mato</strong> visi laukimo kambaryje, taip pat kiek žmonių jau balsavo (bet ne už ką). Visi dalyviai mato, kas jau balsavo, bet nemato, kaip.</li><li><strong>Saugojimas.</strong> Saugome tik jūsų slapyvardį ir anoniminius biuletenius, tik šiam vidiniam balsavimui, ir neperduodame jų niekam už įmonės ribų. Duomenys saugomi ne ilgiau kaip šešis mėnesius, tada ištrinami. Slapyvardžiai ištrinami anksčiau, prasidėjus naujam turui; taip pat galite paprašyti administratoriaus ištrinti jūsų slapyvardį.</li></ol>",
       errNick: "Įveskite slapyvardį (iki 32 simbolių).", errAgree: "Pirmiausia pažymėkite „Sutinku su privatumo politika“.", errTaken: "Šis slapyvardis užimtas, pasirinkite kitą.",
       roomTitle: "Laukimo kambarys", roomWait: "Laukiame, kol administratorius pradės balsavimą…", roomCount: "Kambaryje: {n}", roomEmpty: "Kol kas nieko nėra",
-      you: "jūs", leave: "Išeiti iš kambario", startBtn: "Pradėti balsavimą", stopBtn: "Grąžinti į laukimo kambarį",
-      stopConfirm: "Uždaryti balsavimą ir grąžinti visus į laukimo kambarį? Jau atiduoti balsai išliks.",
+      you: "jūs", leave: "Išeiti iš kambario", startBtn: "Pradėti balsavimą", stopBtn: "Baigti balsavimą ir parodyti rezultatus", stopAllBtn: "Baigti balsavimą visiems ir parodyti rezultatus",
+      stopConfirm: "Baigti balsavimą visiems ir parodyti jums rezultatus? Jau atiduoti balsai išliks, bet balsuoti nebebus galima, kol vėl nepradėsite balsavimo.",
       kick: "Pašalinti", kickConfirm: "Pašalinti „{nick}“ iš kambario?", adminNote: "Jūs esate administratorius. Norėdami balsuoti patys, įveskite slapyvardį ir įeikite į kambarį.",
       votedOf: "Balsavo: {a} iš {b}", doneAll: "Atliko visas apklausas: {a} iš {b}", votingOpen: "Balsavimas prasidėjo!",
       toRoom: "Laukimo kambarys →", toResults: "Rezultatai →",
@@ -1199,7 +1199,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       depErr: "Nepavyko įkelti skyrių: {e}",
       verTitle: "Kaip žmonės balsuoja",
       verDesc: "Abiejų versijų biuleteniai saugomi atskirai. Žemiau rodomi pasirinktos versijos rezultatai.",
-      verLocked: "Balsavimas vyksta. Norėdami pakeisti versiją, pirmiausia grąžinkite visus į laukimo kambarį.",
+      verLocked: "Balsavimas vyksta. Norėdami pakeisti versiją, pirmiausia baikite balsavimą.",
       ver1: "1 versija: žmonės skalėje 0–100",
       ver2: "2 versija: komanda, tada skyriai",
       errNoDepts: "Nėra skyrių balsavimui. Pirmiausia įkelkite juos rezultatų puslapyje.",
@@ -1229,7 +1229,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "Skyriai gauti be valandų, todėl 3 balo ir bendro rezultato apskaičiuoti negalima. Kai Teamsite Pro siųs valandas, įkelkite skyrius iš naujo.",
       r2Unmatched: "Yra skyriuose, bet ne tarp balsavimo žmonių: {names}",
       r2Depts: "Skyrių balai",
-      startNoDepts: "Skyriai neįkelti, todėl dabar galimas tik 1 etapas „Komanda“. 2 etapas ir bendras rezultatas bus vėliau: grąžinkite visus į laukimo kambarį, įkelkite skyrius ir pradėkite iš naujo. Atiduoti balsai išliks. Pradėti tik 1 etapą?",
+      startNoDepts: "Skyriai neįkelti, todėl dabar galimas tik 1 etapas „Komanda“. 2 etapas ir bendras rezultatas bus vėliau: baikite balsavimą, įkelkite skyrius ir pradėkite iš naujo. Atiduoti balsai išliks. Pradėti tik 1 etapą?",
       wait2: "Ačiū! Jūsų komandos įvertinimai išsaugoti.",
       wait2Desc: "Balsavimas už skyrius prasidės kiek vėliau. Neuždarykite šio puslapio.",
       asParticipant: "Atidaryti kaip dalyvis",
@@ -1265,7 +1265,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       startEmpty: "Balsavimą galima pradėti, kai kambaryje kas nors yra",
       login_not_admin: "Ši ClickUp paskyra nėra balsavimo administratorius.",
       login_admin_ip: "Jūs esate administratorius, bet iš šio tinklo administravimo puslapis neatsidaro. Naudokite biuro tinklą.",
-      resultsClosed: "Balsavimas atidarytas, todėl rezultatai paslėpti: kartu su balsavusiųjų sąrašu jie parodytų, kas kaip balsavo. Jie atsivers, kai grąžinsite visus į laukimo kambarį.",
+      resultsClosed: "Balsavimas atidarytas, todėl rezultatai paslėpti: kartu su balsavusiųjų sąrašu jie parodytų, kas kaip balsavo. Jie atsivers, kai baigsite balsavimą.",
       rulesCuHtml: "<ol><li><strong>Balsavimas anoniminis.</strong> Biuleteniai saugomi be vardo, kategorijos ir tikslaus laiko ir nesiejami su jumis.</li><li><strong>ClickUp mums pasako tik, kas jūs esate.</strong> To reikia, kad jus įleistume, sužinotume jūsų kategoriją ir kad kiekvienas balsuotų vieną kartą. Prieigos prie jūsų ClickUp nesaugome.</li><li><strong>Visi dalyviai mato</strong> jūsų vardą, kategoriją ir ar balsavote, bet nemato, kaip.</li><li><strong>Balas savo kategorijoje skaičiuojamas dvigubai.</strong> Savęs vertinti negalima. Todėl kiekvienas balas saugomas atskirai, pažymėtas tik kaip dvigubas arba paprastas.</li><li><strong>Rezultatai bus paskelbti</strong> bendrame įmonės pokalbyje, tik vidiniam naudojimui.</li><li><strong>Saugojimas.</strong> Duomenys saugomi ne ilgiau kaip šešis mėnesius, tada ištrinami. Vardai ir žymos, kas balsavo, ištrinami anksčiau, prasidėjus naujam turui.</li></ol>",
       groupsTitle: "Žmonių kategorijos",
       groupsDesc: "Naudojamos 2 versijoje. Kategorijos nustatomos pagal Teamsite Pro žymas „manager“ ir „part-time“; visi kiti yra Technical department. Pakeiskite žymą Teamsite Pro ir įkelkite duomenis iš naujo. Part-time žmonės 1 versijoje nerodomi.",
@@ -1291,8 +1291,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       rulesHtml: "<ol><li><strong>Голосование анонимное.</strong> Никто не видит, кто как проголосовал: бюллетени хранятся отдельно от ников и не связаны с вами.</li><li><strong>Результаты голосования будут опубликованы</strong> в общем чате компании, только для внутреннего использования компании.</li><li><strong>Ваш ник видят все</strong> в комнате ожидания, а также сколько человек уже проголосовало (но не за кого). Все участники видят, кто уже проголосовал, но не видят, как.</li><li><strong>Хранение.</strong> Мы храним только ваш ник и анонимные бюллетени, только для этого внутреннего голосования, и никому вне компании их не передаём. Данные хранятся не дольше полугода, потом удаляются. Ники удаляются раньше, когда начинается новый раунд; также можно попросить администратора удалить ваш ник.</li></ol>",
       errNick: "Впишите никнейм (до 32 символов).", errAgree: "Сначала поставьте галочку «Я согласен с политикой конфиденциальности».", errTaken: "Этот никнейм уже занят, выберите другой.",
       roomTitle: "Комната ожидания", roomWait: "Ждём, когда администратор начнёт голосование…", roomCount: "В комнате: {n}", roomEmpty: "Пока никого нет",
-      you: "вы", leave: "Выйти из комнаты", startBtn: "Начать голосование", stopBtn: "Вернуть в комнату ожидания",
-      stopConfirm: "Закрыть голосование и вернуть всех в комнату ожидания? Уже отданные голоса сохранятся.",
+      you: "вы", leave: "Выйти из комнаты", startBtn: "Начать голосование", stopBtn: "Завершить голосование и показать результаты", stopAllBtn: "Завершить голосование для всех и показать результаты",
+      stopConfirm: "Завершить голосование для всех и показать вам результаты? Уже отданные голоса сохранятся, но голосовать больше никто не сможет, пока вы не начнёте голосование снова.",
       kick: "Убрать", kickConfirm: "Убрать «{nick}» из комнаты?", adminNote: "Вы администратор. Чтобы проголосовать самому, впишите ник и зайдите в комнату.",
       votedOf: "Проголосовали: {a} из {b}", doneAll: "Прошли все опросы: {a} из {b}", votingOpen: "Голосование началось!",
       toRoom: "Комната ожидания →", toResults: "Результаты →",
@@ -1350,7 +1350,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       depErr: "Не удалось загрузить отделы: {e}",
       verTitle: "Как люди голосуют",
       verDesc: "Бюллетени обеих версий хранятся отдельно. Ниже показаны результаты выбранной версии.",
-      verLocked: "Идёт голосование. Чтобы сменить версию, сначала верните всех в комнату ожидания.",
+      verLocked: "Идёт голосование. Чтобы сменить версию, сначала завершите голосование.",
       ver1: "Версия 1: люди на шкале 0–100",
       ver2: "Версия 2: команда, потом отделы",
       errNoDepts: "Нет отделов для голосования. Сначала подгрузите их на странице результатов.",
@@ -1380,7 +1380,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "Отделы пришли без часов, поэтому балл 3 и итог не посчитать. Когда Teamsite Pro начнёт отдавать часы, подгрузите отделы ещё раз.",
       r2Unmatched: "Есть в отделах, но нет среди людей голосования: {names}",
       r2Depts: "Оценки отделов",
-      startNoDepts: "Отделы не подгружены, поэтому сейчас возможен только этап 1 «Команда». Этап 2 и итог будут позже: верните всех в комнату ожидания, подгрузите отделы и начните снова. Уже отданные голоса сохранятся. Начать только с этапа 1?",
+      startNoDepts: "Отделы не подгружены, поэтому сейчас возможен только этап 1 «Команда». Этап 2 и итог будут позже: завершите голосование, подгрузите отделы и начните снова. Уже отданные голоса сохранятся. Начать только с этапа 1?",
       wait2: "Спасибо! Ваши оценки команды сохранены.",
       wait2Desc: "Голосование за отделы откроется чуть позже. Не закрывайте эту страницу.",
       asParticipant: "Открыть как участник",
@@ -1416,7 +1416,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       startEmpty: "Начать можно, когда в комнате кто-то есть",
       login_not_admin: "Этот аккаунт ClickUp не администратор голосования.",
       login_admin_ip: "Вы администратор, но из этой сети админка не открывается. Войдите из сети офиса.",
-      resultsClosed: "Голосование открыто, поэтому результаты скрыты: вместе со списком проголосовавших они выдали бы, кто как голосовал. Они откроются, когда вы вернёте всех в комнату ожидания.",
+      resultsClosed: "Голосование открыто, поэтому результаты скрыты: вместе со списком проголосовавших они выдали бы, кто как голосовал. Они откроются, когда вы завершите голосование.",
       rulesCuHtml: "<ol><li><strong>Голосование анонимное.</strong> Бюллетени хранятся без имени, категории и точного времени и не связаны с вами.</li><li><strong>ClickUp сообщает нам только, кто вы.</strong> Это нужно, чтобы впустить вас, узнать вашу категорию и чтобы каждый голосовал один раз. Доступ к вашему ClickUp мы не храним.</li><li><strong>Все участники видят</strong> ваше имя, категорию и проголосовали ли вы, но не видят, как.</li><li><strong>Оценка внутри своей категории считается вдвойне.</strong> Себя оценить нельзя. Для этого каждая оценка хранится отдельно, с пометкой только «двойная» или «обычная».</li><li><strong>Результаты голосования будут опубликованы</strong> в общем чате компании, только для внутреннего использования.</li><li><strong>Хранение.</strong> Данные хранятся не дольше полугода, потом удаляются. Имена и отметки о том, кто голосовал, удаляются раньше, когда начинается новый раунд.</li></ol>",
       groupsTitle: "Категории людей",
       groupsDesc: "Для версии 2. Категории берутся из тегов Teamsite Pro «менеджер» и «part-time», все остальные в Technical department. Чтобы изменить категорию, поменяй тег в Teamsite Pro и загрузи данные ещё раз. В версии 1 люди part-time не показываются.",
@@ -1442,8 +1442,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       rulesHtml: "<ol><li><strong>Дауыс беру анонимді.</strong> Кім қалай дауыс бергенін ешкім көрмейді: бюллетеньдер лақап аттардан бөлек сақталады және сізбен байланыстырылмайды.</li><li><strong>Нәтижелер</strong> компанияның ортақ чатында, тек компания ішінде пайдалану үшін жарияланады.</li><li><strong>Лақап атыңызды</strong> күту бөлмесіндегі барлығы көреді, сондай-ақ қанша адам дауыс бергенін (бірақ кімге екенін емес). Барлық қатысушылар кімнің дауыс бергенін көреді, бірақ қалай екенін көрмейді.</li><li><strong>Сақтау.</strong> Біз тек лақап атыңызды және анонимді бюллетеньдерді, тек осы ішкі дауыс беру үшін сақтаймыз және компаниядан тыс ешкімге бермейміз. Деректер алты айдан аспайтын мерзімге сақталады, содан кейін өшіріледі. Лақап аттар ертерек, жаңа раунд басталғанда өшіріледі; әкімшіден лақап атыңызды өшіруді де сұрай аласыз.</li></ol>",
       errNick: "Лақап атты енгізіңіз (32 таңбаға дейін).", errAgree: "Алдымен «Құпиялылық саясатымен келісемін» белгісін қойыңыз.", errTaken: "Бұл лақап ат бос емес, басқасын таңдаңыз.",
       roomTitle: "Күту бөлмесі", roomWait: "Әкімші дауыс беруді бастағанын күтеміз…", roomCount: "Бөлмеде: {n}", roomEmpty: "Әзірге ешкім жоқ",
-      you: "сіз", leave: "Бөлмеден шығу", startBtn: "Дауыс беруді бастау", stopBtn: "Күту бөлмесіне қайтару",
-      stopConfirm: "Дауыс беруді жауып, барлығын күту бөлмесіне қайтару керек пе? Берілген дауыстар сақталады.",
+      you: "сіз", leave: "Бөлмеден шығу", startBtn: "Дауыс беруді бастау", stopBtn: "Дауыс беруді аяқтап, нәтижелерді көрсету", stopAllBtn: "Барлығы үшін дауыс беруді аяқтап, нәтижелерді көрсету",
+      stopConfirm: "Барлығы үшін дауыс беруді аяқтап, сізге нәтижелерді көрсету керек пе? Берілген дауыстар сақталады, бірақ қайта бастағанша ешкім дауыс бере алмайды.",
       kick: "Шығару", kickConfirm: "«{nick}» бөлмеден шығарылсын ба?", adminNote: "Сіз әкімшісіз. Өзіңіз дауыс беру үшін лақап атты енгізіп, бөлмеге кіріңіз.",
       votedOf: "Дауыс бергендер: {b} ішінен {a}", doneAll: "Барлық сауалнаманы өткендер: {b} ішінен {a}", votingOpen: "Дауыс беру басталды!",
       toRoom: "Күту бөлмесі →", toResults: "Нәтижелер →",
@@ -1501,7 +1501,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       depErr: "Бөлімдерді жүктеу мүмкін болмады: {e}",
       verTitle: "Адамдар қалай дауыс береді",
       verDesc: "Екі нұсқаның бюллетеньдері бөлек сақталады. Төменде таңдалған нұсқаның нәтижелері көрсетілген.",
-      verLocked: "Дауыс беру жүріп жатыр. Нұсқаны өзгерту үшін алдымен барлығын күту бөлмесіне қайтарыңыз.",
+      verLocked: "Дауыс беру жүріп жатыр. Нұсқаны өзгерту үшін алдымен дауыс беруді аяқтаңыз.",
       ver1: "1-нұсқа: адамдар 0–100 шкаласында",
       ver2: "2-нұсқа: команда, содан кейін бөлімдер",
       errNoDepts: "Дауыс беретін бөлімдер жоқ. Алдымен оларды нәтижелер бетінде жүктеңіз.",
@@ -1531,7 +1531,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "Бөлімдер сағатсыз келді, сондықтан 3-балл мен қорытындыны есептеу мүмкін емес. Teamsite Pro сағаттарды жібере бастағанда, бөлімдерді қайта жүктеңіз.",
       r2Unmatched: "Бөлімдерде бар, бірақ дауыс берудегі адамдар арасында жоқ: {names}",
       r2Depts: "Бөлімдер бағалары",
-      startNoDepts: "Бөлімдер жүктелмеген, сондықтан қазір тек 1-кезең «Команда» мүмкін. 2-кезең мен қорытынды кейінірек болады: барлығын күту бөлмесіне қайтарып, бөлімдерді жүктеп, қайта бастаңыз. Берілген дауыстар сақталады. Тек 1-кезеңді бастау керек пе?",
+      startNoDepts: "Бөлімдер жүктелмеген, сондықтан қазір тек 1-кезең «Команда» мүмкін. 2-кезең мен қорытынды кейінірек болады: дауыс беруді аяқтап, бөлімдерді жүктеп, қайта бастаңыз. Берілген дауыстар сақталады. Тек 1-кезеңді бастау керек пе?",
       wait2: "Рақмет! Командаға қойған бағаларыңыз сақталды.",
       wait2Desc: "Бөлімдер үшін дауыс беру сәл кейінірек ашылады. Бұл бетті жаппаңыз.",
       asParticipant: "Қатысушы ретінде ашу",
@@ -1567,7 +1567,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       startEmpty: "Бөлмеде біреу болғанда бастауға болады",
       login_not_admin: "Бұл ClickUp аккаунты дауыс беру әкімшісі емес.",
       login_admin_ip: "Сіз әкімшісіз, бірақ бұл желіден әкімші беті ашылмайды. Кеңсе желісін пайдаланыңыз.",
-      resultsClosed: "Дауыс беру ашық, сондықтан нәтижелер жасырылған: дауыс бергендер тізімімен бірге олар кім қалай дауыс бергенін көрсетер еді. Барлығын күту бөлмесіне қайтарғанда ашылады.",
+      resultsClosed: "Дауыс беру ашық, сондықтан нәтижелер жасырылған: дауыс бергендер тізімімен бірге олар кім қалай дауыс бергенін көрсетер еді. Дауыс беруді аяқтағанда ашылады.",
       rulesCuHtml: "<ol><li><strong>Дауыс беру анонимді.</strong> Бюллетеньдер атсыз, санатсыз және нақты уақытсыз сақталады және сізбен байланыстырылмайды.</li><li><strong>ClickUp бізге тек кім екеніңізді айтады.</strong> Бұл сізді кіргізу, санатыңызды білу және әркімнің бір рет дауыс беруі үшін керек. ClickUp-қа қолжетімділікті сақтамаймыз.</li><li><strong>Барлық қатысушылар</strong> атыңызды, санатыңызды және дауыс бергеніңізді көреді, бірақ қалай екенін көрмейді.</li><li><strong>Өз санатыңыздағы баға екі есе саналады.</strong> Өзіңізді бағалай алмайсыз. Сондықтан әр баға бөлек сақталады, тек «екі есе» немесе «жай» деп белгіленеді.</li><li><strong>Нәтижелер</strong> компанияның ортақ чатында, тек ішкі пайдалану үшін жарияланады.</li><li><strong>Сақтау.</strong> Деректер алты айдан аспайтын мерзімге сақталады, содан кейін өшіріледі. Аттар мен кім дауыс бергені туралы белгілер ертерек, жаңа раунд басталғанда өшіріледі.</li></ol>",
       groupsTitle: "Адамдар санаттары",
       groupsDesc: "2-нұсқада қолданылады. Санаттар Teamsite Pro-дағы «менеджер» және «part-time» белгілерінен алынады; қалғандары Technical department санатында. Өзгерту үшін Teamsite Pro-да белгіні ауыстырып, деректерді қайта жүктеңіз. Part-time адамдар 1-нұсқада көрсетілмейді.",
@@ -2919,19 +2919,20 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   // A new tab where the admin sees what everyone sees.
   const participantLink = () => `<a class="btn secondary" href="${location.pathname}#/?as=participant" target="_blank" rel="noopener">${t("asParticipant")}</a>`;
 
-  const startStopHtml = (room) =>
+  // Next to the admin's own ballot the button says "for everyone": that page has a "Finish voting" of its own.
+  const startStopHtml = (room, stop) =>
     room.state === "waiting"
       ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
-      : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
+      : `<button type="button" class="btn secondary" id="btn-stop">${t(stop)}</button>`;
 
   // The same button on top of the admin page, with the number of people it is for.
   const adminTopHtml = (room) =>
-    `<div class="room-admin">${startStopHtml(room)}</div>
+    `<div class="room-admin">${startStopHtml(room, "stopBtn")}</div>
       <p class="muted" style="margin-top:14px">${t("roomCount", { n: room.total })}${room.state === "waiting" && !room.total ? `. ${t("startEmpty")}` : ""}</p>`;
 
   function adminBarHtml(room) {
     if (!room.admin) return "";
-    return `${versionHtml(room)}<div class="room-admin">${startStopHtml(room)}<a class="btn secondary" href="#/admin">${t("toResults")}</a>${participantLink()}</div>
+    return `${versionHtml(room)}<div class="room-admin">${startStopHtml(room, "stopAllBtn")}<a class="btn secondary" href="#/admin">${t("toResults")}</a>${participantLink()}</div>
       <p class="muted admin-only">${t("adminOnly")}</p>`;
   }
 
@@ -3143,6 +3144,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     );
   }
 
+  let toResults = false; // voting was just finished: the admin page opens at the results
+
   // Room buttons (delegated, since the room panel is re-rendered by the live updates).
   async function roomClick(e) {
     const rules = e.target.closest("[data-rules]");
@@ -3173,6 +3176,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       if (action === "kick") {
         el.disabled = false;
         return updateRoomPanel(room);
+      }
+      if (action === "stop") {
+        toResults = true;
+        if (!location.hash.startsWith("#/admin")) return void (location.hash = "#/admin"); // hashchange renders it
       }
       route();
     } catch (err) {
@@ -3555,8 +3562,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
       <section class="dept-box" id="departments"></section>
 
-      ${room.state === "voting" ? `<div class="note-banner">${t("resultsClosed")}</div><div id="roster">${rosterHtml(room)}</div>` : room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
-      <div class="admin-grid">${cardsParts.join("")}</div>`}`;
+      <div id="results">${room.state === "voting" ? `<div class="note-banner">${t("resultsClosed")}</div><div id="roster">${rosterHtml(room)}</div>` : room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
+      <div class="admin-grid">${cardsParts.join("")}</div>`}</div>`;
 
     async function doReset() {
       if (!confirm(t("resetConfirm"))) return;
@@ -3582,6 +3589,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       if (top && top.dataset.html !== html) top.innerHTML = top.dataset.html = html;
     }, 3000);
     initDepartments(document.getElementById("departments"), departments);
+    if (toResults && room.state !== "voting") document.getElementById("results").scrollIntoView();
+    toResults = false;
   }
 
   renderLangSwitch();
