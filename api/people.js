@@ -1,14 +1,20 @@
-// GET /api/people -> {people: [{name, photo, left}]} in ballot order (a ballot stores the position).
+// GET  /api/people -> {people: [{name, photo, left, gone, group}]} in ballot order (a ballot stores the position).
+//   gone = left ClickUp; left = not in version 1 of the poll (gone or part-time); group = category in version 2.
+// POST /api/people {idx, group} -> (admin) puts a person into a category: "m" manager, "t" technical, "p" part-time
 //
 // With CLICKUP_API_TOKEN set in Vercel, the list follows the ClickUp workspace members: new members
 // are appended, members who are gone are marked as left, photos are refreshed. Positions never
 // change, so existing ballots keep pointing at the same people. Without the token, or if ClickUp
 // doesn't answer, the list saved last is used.
 //
-// With TEAMSITE_API_TOKEN set, people tagged part-time in Teamsite Pro are left out in the same way.
-const { db, getMeta, cors, fail } = require("./_db");
+// With TEAMSITE_API_TOKEN set, people tagged part-time in Teamsite Pro are in the part-time category by default.
+// Everyone else is technical until the admin says otherwise; the admin's choice always wins.
+const { db, getMeta, cors, body, fail } = require("./_db");
 const { PEOPLE, SKIP } = require("../js/people");
 const { partTimeIds } = require("./_parttime");
+const { isAdmin, clientIp } = require("./_admin");
+
+const GROUPS = ["m", "t", "p"];
 
 const SYNC_MS = 10 * 60 * 1000;
 const API = process.env.CLICKUP_API_URL || "https://api.clickup.com/api/v2";
@@ -36,6 +42,7 @@ function setup(c) {
       .batch(
         [
           TABLE,
+          "CREATE TABLE IF NOT EXISTS people_groups (cu INTEGER PRIMARY KEY, grp TEXT NOT NULL)",
           ...PEOPLE.map((p, i) => ({
             sql: seedSql(),
             args: [i, p.cu, p.name, p.photo || "", p.left ? 1 : 0],
@@ -110,16 +117,18 @@ const setMeta = (c, k, v) =>
     args: [k, v],
   });
 
-// Everyone in ballot order; gone = not in the poll: left ClickUp, or part-time in Teamsite Pro.
+// Everyone in ballot order; gone = left ClickUp.
 async function listPeople(c) {
   await setup(c);
   const partTime = new Set(JSON.parse(await getMeta(c, "part_time", "[]")));
+  const chosen = new Map((await c.execute("SELECT cu, grp FROM people_groups")).rows.map((r) => [Number(r.cu), r.grp]));
   return (await readPeople(c)).map((p) => ({
     idx: Number(p.idx),
     cu: Number(p.cu),
     name: p.name,
     photo: p.photo,
-    gone: !!Number(p.gone) || partTime.has(Number(p.cu)),
+    gone: !!Number(p.gone),
+    group: chosen.get(Number(p.cu)) || (partTime.has(Number(p.cu)) ? "p" : "t"),
   }));
 }
 
@@ -127,10 +136,28 @@ module.exports = async function handler(req, res) {
   cors(res);
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "GET") return res.status(405).json({ error: "GET only" });
+  if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "GET or POST only" });
   try {
     const c = await db();
     await setup(c);
+    if (req.method === "POST") {
+      const ok = isAdmin(req);
+      await c.execute({
+        sql: "INSERT INTO admin_log (ts, action, ip, ok) VALUES (?, 'people:group', ?, ?)",
+        args: [Date.now(), clientIp(req), ok ? 1 : 0],
+      });
+      if (!ok) {
+        await new Promise((r) => setTimeout(r, 500)); // slow down key guessing
+        return res.status(403).json({ error: "forbidden" });
+      }
+      const { idx, group } = body(req);
+      if (!Number.isInteger(idx) || !GROUPS.includes(group)) return res.status(400).json({ error: "need idx and group" });
+      await c.execute({
+        sql: "INSERT INTO people_groups (cu, grp) SELECT cu, ? FROM people WHERE idx = ? ON CONFLICT(cu) DO UPDATE SET grp = excluded.grp",
+        args: [group, idx],
+      });
+      return res.status(200).json({ ok: true });
+    }
     // Not while a vote is open, so that everyone rates the same people.
     const { CLICKUP_API_TOKEN, TEAMSITE_API_TOKEN } = process.env;
     if ((CLICKUP_API_TOKEN || TEAMSITE_API_TOKEN) && (await getMeta(c, "room_state")) !== "voting") {
@@ -145,7 +172,13 @@ module.exports = async function handler(req, res) {
         ]);
       }
     }
-    const people = (await listPeople(c)).map((p) => ({ name: p.name, photo: p.photo, left: p.gone }));
+    const people = (await listPeople(c)).map((p) => ({
+      name: p.name,
+      photo: p.photo,
+      left: p.gone || p.group === "p",
+      gone: p.gone,
+      group: p.group,
+    }));
     return res.status(200).json({ people });
   } catch (e) {
     return fail(res, e);

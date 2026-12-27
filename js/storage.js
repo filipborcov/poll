@@ -88,6 +88,16 @@
     }
   }
 
+  // Admin: a person's category in version 2 ("m", "t" or "p"); idx = position in the roster.
+  async function setGroup(idx, group) {
+    const { res, data } = await api("/api/people", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, adminHeaders()),
+      body: JSON.stringify({ idx, group }),
+    });
+    if (!res.ok) throw new Error((data && data.error) || "api " + res.status);
+  }
+
   // One shared /api/votes request per moment: the home page needs both the
   // status pill and "your votes", which used to be two separate database reads.
   let votesReq = null; // { at, promise }
@@ -375,7 +385,7 @@
   }
 
   window.PollStore = {
-    loadPeople, room, roomAction, getAdminKey: () => adminKey,
+    loadPeople, setGroup, room, roomAction, getAdminKey: () => adminKey,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",

@@ -37,7 +37,7 @@ function tally() {
   };
 }
 
-// people: [{idx, cu, name, gone}]; departments: [{id, name, parent, vep, people: [{id, name, hours}]}];
+// people: [{idx, cu, name, gone, group}]; departments: [{id, name, parent, vep, people: [{id, name, hours}]}];
 // votes: [{team, r}]
 function results(people, departments, votes) {
   const t1 = tally(), t2 = tally(), td = tally();
@@ -76,7 +76,7 @@ function results(people, departments, votes) {
     const hours = counted.reduce((a, x) => a + x.hours, 0);
     const s3 = { score: hours ? counted.reduce((a, x) => a + x.score * x.hours, 0) / hours : null, parts: counted };
     const all = [s1.score, s2.score, s3.score];
-    return { name: p.name, s1, s2, s3, total: all.includes(null) ? null : all[0] * all[1] * all[2] };
+    return { name: p.name, group: p.group, s1, s2, s3, total: all.includes(null) ? null : all[0] * all[1] * all[2] };
   });
   rows.sort((a, b) => (b.total ?? -1) - (a.total ?? -1) || a.name.localeCompare(b.name));
   return {

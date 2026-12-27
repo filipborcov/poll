@@ -45,8 +45,11 @@
 и с доски, и из результатов (их голоса остаются в базе, но не показываются). Правило: есть в ClickUp —
 есть в голосовании, нет в ClickUp — нет. Исключение: служебные аккаунты из `SKIP`.
 
-Если задан `TEAMSITE_API_TOKEN`, из голосования так же пропадают те, у кого в Teamsite Pro на карточке человека
-стоит тег part-time (`api/_parttime.js`). Уберут тег — человек вернётся.
+Если задан `TEAMSITE_API_TOKEN`, те, у кого в Teamsite Pro на карточке человека стоит тег part-time
+(`api/_parttime.js`), по умолчанию попадают в категорию Part-time.
+
+Категории: Managers, Technical department (все остальные), Part-time. Админ меняет их на странице результатов,
+его выбор важнее тега (таблица `people_groups`). В версии 2 люди показаны по категориям; в версии 1 людей part-time нет.
 
 ## Две версии голосования
 
@@ -85,7 +88,7 @@
 | `TURSO_DATABASE_URL` (или с префиксом от интеграции, напр. `STORAGE_TURSO_DATABASE_URL`) | `libsql://<база>-<аккаунт>.turso.io` |
 | `TURSO_AUTH_TOKEN` | токен базы из Turso |
 | `CLICKUP_API_TOKEN` | необязательно: личный токен ClickUp (`pk_…`), включает автообновление людей |
-| `TEAMSITE_API_TOKEN` | токен Teamsite Pro только на чтение команды, нужен для кнопки «Подгрузить отделы» и чтобы убирать part-time; то же значение, что `SITEPRO_TEAM_API_TOKEN` на сервере team.site.pro |
+| `TEAMSITE_API_TOKEN` | токен Teamsite Pro только на чтение команды, нужен для кнопки «Подгрузить отделы» и для категории Part-time; то же значение, что `SITEPRO_TEAM_API_TOKEN` на сервере team.site.pro |
 | `TEAMSITE_API_URL` | необязательно: другой адрес, по умолчанию `https://team.site.pro/api/team/members` |
 | `POLL_ADMIN_KEY` | длинный случайный ключ админа (в коде его нет) |
 | `POLL_ADMIN_IPS` | необязательно: IP через запятую, `*` = любой. По умолчанию `41.207.181.243` |

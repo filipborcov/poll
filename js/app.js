@@ -142,7 +142,7 @@
     if (!document.hidden && liveNow) liveNow();
   });
 
-  const modeOf = (room) => (!room.me ? "join" : room.state);
+  const modeOf = (room) => (!room.me ? "join" : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.state);
 
   // Re-render when the room moves to another stage (e.g. the admin started the vote).
   function watchRoom(room, onSame, ms) {
@@ -703,6 +703,8 @@
 
       <section class="dept-box" id="version-box">${versionHtml(room)}<p class="muted">${t("verDesc")}</p></section>
 
+      <section class="dept-box" id="groups"></section>
+
       <div class="reset-box">
         <div>
           <strong>${t("resetTitle")}</strong>
@@ -730,6 +732,7 @@
 
     document.getElementById("btn-reset-main").onclick = doReset;
     initDepartments(document.getElementById("departments"), departments);
+    Vote2.initGroups(document.getElementById("groups"));
   }
 
   renderLangSwitch();
