@@ -768,6 +768,11 @@ button, input, select, textarea { font-family: inherit; }
 .rate-group { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 1.1rem; background: var(--bg2); border-bottom: 1px solid var(--border); }
 .rate-group span { font-size: .85rem; color: var(--muted); font-weight: 400; }
 .group-counts { margin: 8px 0 12px; font-weight: 600; }
+.group-tags { margin: 0 0 14px; font-size: .95rem; }
+.group-tags.warn { color: #b45309; font-weight: 600; }
+.group-tags ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.group-tags li { padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); }
+.group-tags li.used { color: var(--text); background: #eef4ff; }
 .group-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 6px 24px; }
 .group-list label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .group-list select { font-size: .95rem; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
@@ -998,7 +1003,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       pastePlaceholder: "Paste here",
       pasteFile: "Or choose a saved file:",
       pasteBad: "This doesn't look like the Teamsite Pro data. Copy the whole page from step 1 and paste it again.",
-      pasteDone: "Departments loaded: {n}. People tagged part-time: {p}.",
+      pasteDone: "Departments loaded: {n}. Managers: {m}, Part-time: {p}.",
       depErr_unauthorized: "Teamsite Pro refused access: check its token in Vercel.",
       depErr_unreachable: "Teamsite Pro did not answer. Try again a bit later.",
       depErr_bad_answer: "Teamsite Pro sent an answer without departments. The saved departments are unchanged.",
@@ -1041,7 +1046,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       asParticipant: "Open as a participant",
       adminOnly: "Only you, the admin, see these buttons and the results.",
       groupsTitle: "People categories",
-      groupsDesc: "Used in version 2. A change is saved at once. Part-time people are not shown in version 1.",
+      groupsDesc: "Used in version 2. Categories come from the Teamsite Pro tags “manager” and “part-time”; what you choose here wins over a tag. A change is saved at once. Part-time people are not shown in version 1.",
+      tagsFound: "Tags found in Teamsite Pro:",
+      tagsNone: "No tags found in Teamsite Pro.",
+      tagsDept: "(in a department)",
+      tagsUnused: "not used",
+      tagsNoManager: "No “manager” tag found, so nobody gets into Managers by tag.",
+      tagsNever: "The tags are not loaded yet. Load the Teamsite Pro file once more in the departments block below.",
       group_m: "Managers",
       group_t: "Technical department",
       group_p: "Part-time",
@@ -1112,7 +1123,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       pastePlaceholder: "Įklijuokite čia",
       pasteFile: "Arba pasirinkite išsaugotą failą:",
       pasteBad: "Tai nepanašu į Teamsite Pro duomenis. Nukopijuokite visą 1 žingsnio puslapį ir įklijuokite dar kartą.",
-      pasteDone: "Įkelta skyrių: {n}. Žmonių su part-time žyma: {p}.",
+      pasteDone: "Įkelta skyrių: {n}. Managers: {m}, Part-time: {p}.",
       depErr_unauthorized: "Teamsite Pro nesuteikė prieigos: patikrinkite jo raktą Vercel.",
       depErr_unreachable: "Teamsite Pro neatsakė. Pabandykite kiek vėliau.",
       depErr_bad_answer: "Teamsite Pro atsakyme nėra skyrių. Išsaugoti skyriai nepakeisti.",
@@ -1155,7 +1166,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       asParticipant: "Atidaryti kaip dalyvis",
       adminOnly: "Šiuos mygtukus ir rezultatus matote tik jūs, administratorius.",
       groupsTitle: "Žmonių kategorijos",
-      groupsDesc: "Naudojamos 2 versijoje. Pakeitimas išsaugomas iš karto. Part-time žmonės 1 versijoje nerodomi.",
+      groupsDesc: "Naudojamos 2 versijoje. Kategorijos nustatomos pagal Teamsite Pro žymas „manager“ ir „part-time“; čia pasirinkta kategorija svarbesnė už žymą. Pakeitimas išsaugomas iš karto. Part-time žmonės 1 versijoje nerodomi.",
+      tagsFound: "Teamsite Pro rastos žymos:",
+      tagsNone: "Teamsite Pro žymų nerasta.",
+      tagsDept: "(skyriuje)",
+      tagsUnused: "nenaudojama",
+      tagsNoManager: "Žyma „manager“ nerasta, todėl pagal žymą į Managers niekas nepatenka.",
+      tagsNever: "Žymos dar neįkeltos. Dar kartą įkelkite Teamsite Pro failą skyrių bloke žemiau.",
       polls: {
         speed: ["Darbo greitis", "Reguliarūs atnaujinimai, reakcija į įrašus, greiti atsakymai į jūsų klausimus ir pan."],
         comm: ["Bendravimas", "Malonus, draugiškas, padeda tiek, kiek paprašai, visada pasiruošęs padėti."],
@@ -1223,7 +1240,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       pastePlaceholder: "Вставь сюда",
       pasteFile: "Или выбери сохранённый файл:",
       pasteBad: "Это не похоже на данные Teamsite Pro. Скопируй всю страницу из шага 1 и вставь ещё раз.",
-      pasteDone: "Отделы загружены: {n}. Людей с тегом part-time: {p}.",
+      pasteDone: "Отделы загружены: {n}. Managers: {m}, Part-time: {p}.",
       depErr_unauthorized: "Teamsite Pro не пустил: проверьте его токен в Vercel.",
       depErr_unreachable: "Teamsite Pro не ответил. Попробуйте чуть позже.",
       depErr_bad_answer: "В ответе Teamsite Pro нет отделов. Сохранённые отделы не изменились.",
@@ -1266,7 +1283,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       asParticipant: "Открыть как участник",
       adminOnly: "Эти кнопки и результаты видите только вы, администратор.",
       groupsTitle: "Категории людей",
-      groupsDesc: "Для версии 2. Изменение сохраняется сразу. В версии 1 люди part-time не показываются.",
+      groupsDesc: "Для версии 2. Категории берутся из тегов Teamsite Pro «менеджер» и «part-time», но выбранное здесь важнее тега. Изменение сохраняется сразу. В версии 1 люди part-time не показываются.",
+      tagsFound: "Теги, найденные в Teamsite Pro:",
+      tagsNone: "В Teamsite Pro тегов не нашлось.",
+      tagsDept: "(в отделе)",
+      tagsUnused: "не используется",
+      tagsNoManager: "Тег «менеджер» не найден, поэтому по тегу в Managers никто не попал.",
+      tagsNever: "Теги ещё не загружены. Загрузи файл Teamsite Pro ещё раз в блоке отделов ниже.",
       polls: {
         speed: ["Скорость в работе", "Регулярные апдейты, реакция на сообщения, быстрые ответы на ваши вопросы и т.д."],
         comm: ["Коммуникация", "Приятный, дружелюбный, помогает столько, сколько попросишь, всегда готов помочь."],
@@ -1334,7 +1357,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       pastePlaceholder: "Осында қойыңыз",
       pasteFile: "Немесе сақталған файлды таңдаңыз:",
       pasteBad: "Бұл Teamsite Pro деректеріне ұқсамайды. 1-қадамдағы бетті толық көшіріп, қайта қойыңыз.",
-      pasteDone: "Жүктелген бөлімдер: {n}. Part-time белгісі бар адамдар: {p}.",
+      pasteDone: "Жүктелген бөлімдер: {n}. Managers: {m}, Part-time: {p}.",
       depErr_unauthorized: "Teamsite Pro рұқсат бермеді: Vercel-дегі токенін тексеріңіз.",
       depErr_unreachable: "Teamsite Pro жауап бермеді. Сәл кейінірек қайталап көріңіз.",
       depErr_bad_answer: "Teamsite Pro жауабында бөлімдер жоқ. Сақталған бөлімдер өзгерген жоқ.",
@@ -1377,7 +1400,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       asParticipant: "Қатысушы ретінде ашу",
       adminOnly: "Бұл түймелер мен нәтижелерді тек сіз, әкімші, көресіз.",
       groupsTitle: "Адамдар санаттары",
-      groupsDesc: "2-нұсқада қолданылады. Өзгеріс бірден сақталады. Part-time адамдар 1-нұсқада көрсетілмейді.",
+      groupsDesc: "2-нұсқада қолданылады. Санаттар Teamsite Pro-дағы «менеджер» және «part-time» белгілерінен алынады; осында таңдалғаны белгіден маңызды. Өзгеріс бірден сақталады. Part-time адамдар 1-нұсқада көрсетілмейді.",
+      tagsFound: "Teamsite Pro-да табылған белгілер:",
+      tagsNone: "Teamsite Pro-да белгілер табылмады.",
+      tagsDept: "(бөлімде)",
+      tagsUnused: "қолданылмайды",
+      tagsNoManager: "«Менеджер» белгісі табылмады, сондықтан белгі бойынша Managers санатына ешкім түспеді.",
+      tagsNever: "Белгілер әлі жүктелмеген. Төмендегі бөлімдер блогында Teamsite Pro файлын қайта жүктеңіз.",
       polls: {
         speed: ["Жұмыс жылдамдығы", "Тұрақты жаңартулар, хабарламаларға жауап беру, сұрақтарыңызға жылдам жауаптар және т.б."],
         comm: ["Қарым-қатынас", "Сыпайы, мейірімді, сұрағаныңызша көмектеседі, әрқашан көмектесуге дайын."],
@@ -1533,6 +1562,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       body: JSON.stringify({ idx, group }),
     });
     if (!res.ok) throw new Error((data && data.error) || "api " + res.status);
+  }
+
+  // Admin: the Teamsite Pro tags the categories come from: {loaded, tags: [{tag, dept, n, group}]}.
+  async function peopleTags() {
+    const { res, data } = await api("/api/people?tags=1", { cache: "no-store", headers: adminHeaders() });
+    if (!res.ok || !data) throw new Error((data && data.error) || "api " + res.status);
+    return data;
   }
 
   // One shared /api/votes request per moment: the home page needs both the
@@ -1813,10 +1849,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       const hit = [same("email"), same("field_Email"), same("name")].find((l) => l.length === 1);
       if (hit) realId[p.id] = String(hit[0].id);
     }
+    const list = (tags) => (Array.isArray(tags) ? tags : String(tags || "").split(/[,;]/));
+    const teamTags = {}; // person id -> tags set on them inside a department
     const of = {}; // person id -> department id -> hours; someone may be in a department twice, in two roles
     for (const a of raw.assignments) {
       const id = realId[a.person_id];
       if (!id) continue;
+      (teamTags[id] = teamTags[id] || []).push(...list(a.tags));
       const mine = (of[id] = of[id] || {});
       mine[a.department_id] = (mine[a.department_id] || 0) + hours(a.hours);
     }
@@ -1825,9 +1864,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       members: raw.people.filter((p) => realId[p.id] === String(p.id)).map((p) => ({
         id: p.id,
         name: p.name,
-        tags: raw.people
-          .filter((o) => realId[o.id] === String(p.id))
-          .flatMap((o) => (Array.isArray(o.tags) ? o.tags : String(o.tags || "").split(/[,;]/))),
+        tags: raw.people.filter((o) => realId[o.id] === String(p.id)).flatMap((o) => list(o.tags)),
+        teamTags: teamTags[p.id] || [],
         teams: Object.entries(of[p.id] || {}).map(([id, h]) => ({ id, hours: h })),
       })),
     };
@@ -1869,7 +1907,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   }
 
   window.PollStore = {
-    loadPeople, setGroup, room, roomAction, getAdminKey: () => adminKey,
+    loadPeople, setGroup, peopleTags, room, roomAction, getAdminKey: () => adminKey,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments, parseOrgChart,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
@@ -2344,7 +2382,18 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     }
 
     // ---------- Categories (admin) ----------
-    function initGroups(box) {
+    // tags = PollStore.peopleTags(), or null when they could not be read
+    function tagsHtml(tags) {
+      if (!tags) return "";
+      if (!tags.loaded) return `<p class="group-tags warn">${t("tagsNever")}</p>`;
+      const rows = tags.tags.map(
+        (x) => `<li class="${x.group ? "used" : ""}"><b>${esc(x.tag)}</b>${x.dept ? " " + t("tagsDept") : ""}: ${x.n}, ${x.group ? t("group_" + x.group) : t("tagsUnused")}</li>`
+      );
+      return `<div class="group-tags"><span>${rows.length ? t("tagsFound") : t("tagsNone")}</span><ul>${rows.join("")}</ul></div>
+        ${tags.tags.some((x) => x.group === "m") ? "" : `<p class="group-tags warn">${t("tagsNoManager")}</p>`}`;
+    }
+
+    function initGroups(box, tags) {
       const paint = () => {
         const n = (g) => cfg.PEOPLE2.filter((p) => p.group === g).length;
         box.querySelector("[data-counts]").textContent = GROUPS.map((g) => `${t("group_" + g)}: ${n(g)}`).join(" · ");
@@ -2354,6 +2403,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         <strong>${t("groupsTitle")}</strong>
         <p class="muted">${t("groupsDesc")}</p>
         <p class="group-counts" data-counts></p>
+        ${tagsHtml(tags)}
         <div class="group-list">${list
           .map(
             (p) => `<label><span class="who">${avatar(p.name)}<span>${esc(p.name)}</span></span>
@@ -2981,7 +3031,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       area.disabled = file.disabled = true;
       try {
         const r = await PollStore.departments(WORKLOAD[range.value], chart);
-        pushFlash(t("pasteDone", { n: r.departments.length, p: r.part_time }), "success");
+        pushFlash(t("pasteDone", { n: r.departments.length, m: r.managers, p: r.part_time }), "success");
         await route(); // the people's categories on this page may have changed too
       } catch (e) {
         busy = area.disabled = file.disabled = false;
@@ -3040,6 +3090,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     const ping = await PollStore.ping();
     // The results work without the departments too, so a failed read only leaves them empty.
     const departments = await PollStore.departments().catch((e) => (console.warn("departments", e), { departments: [], min: 0, at: 0 }));
+    const tags = await PollStore.peopleTags().catch((e) => (console.warn("tags", e), null));
     const pollIds = Object.keys(cfg.TEAMS);
     const people = cfg.TEAMS[pollIds[0]].members;
     // Per poll: average percentile score (0..100) over the ballots that ranked the person.
@@ -3169,7 +3220,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
     document.getElementById("btn-reset-main").onclick = doReset;
     initDepartments(document.getElementById("departments"), departments);
-    Vote2.initGroups(document.getElementById("groups"));
+    Vote2.initGroups(document.getElementById("groups"), tags);
   }
 
   renderLangSwitch();

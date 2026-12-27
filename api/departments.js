@@ -2,7 +2,7 @@
 // GET  /api/departments -> {departments: [{id, name, parent, vep, hours, people: [{id, name, hours}]}], min, at}, as saved last
 // POST /api/departments {min} -> fetches them again from Teamsite Pro, saves them, and answers the same.
 //   With {members, teams} in the body these are used instead (the admin pasted the org chart by hand, see
-//   parseOrgChart in js/storage.js); people tagged part-time are then saved too, for api/people.js.
+//   parseOrgChart in js/storage.js); people's tags are then saved too, for api/people.js.
 //   With {clear: true} the saved departments are removed; an open vote, its results and people stay as they are.
 //   min = the workload picked on the slider: the departments in use are those with hours >= min (0 = all).
 //   All departments are saved, so the slider can also be moved back.
@@ -16,8 +16,7 @@
 // TEAMSITE_API_URL (optional, another address).
 const { db, getMeta, cors, body, fail } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
-const { partTimeOf } = require("./_parttime");
-const { listPeople } = require("./people");
+const { listPeople, newTags } = require("./people");
 
 const TIMEOUT_MS = 8000;
 const API_URL = process.env.TEAMSITE_API_URL || "https://team.site.pro/api/team/members";
@@ -109,7 +108,7 @@ module.exports = async function handler(req, res) {
     const b = body(req);
     const min = Math.max(0, Number(b.min) || 0);
     const pasted = !b.clear && (b.members || b.teams) ? checked(b) : null;
-    const partTime = pasted && partTimeOf(pasted.members);
+    const tags = pasted && (await newTags(c, pasted.members));
     if (pasted) {
       // Teamsite Pro itself leaves out people who left ClickUp; the pasted chart still has them.
       const here = new Set((await listPeople(c)).filter((p) => !p.gone).map((p) => String(p.cu)));
@@ -122,12 +121,15 @@ module.exports = async function handler(req, res) {
       : !pasted && !process.env.TEAMSITE_API_TOKEN && before && before.departments.length
         ? { ...before, min }
         : build(pasted || (await fetchOrgChart()), min);
-    const put = (k, v) => ({
+    const put = (k, json) => ({
       sql: "INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
-      args: [k, JSON.stringify(v)],
+      args: [k, json],
     });
-    await c.batch([put("departments", saved), ...(partTime ? [put("part_time", partTime)] : [])], "write");
-    return res.status(200).json(partTime ? { ...saved, part_time: partTime.length } : saved);
+    await c.batch([put("departments", JSON.stringify(saved)), ...(tags ? [put("people_tags", tags)] : [])], "write");
+    if (!tags) return res.status(200).json(saved);
+    const people = await listPeople(c);
+    const n = (g) => people.filter((p) => !p.gone && p.group === g).length;
+    return res.status(200).json({ ...saved, managers: n("m"), part_time: n("p") });
   } catch (e) {
     if (!(e instanceof SyncError)) return fail(res, e);
     console.error("poll departments:", e.code, e.message);

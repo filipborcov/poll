@@ -598,7 +598,7 @@
       area.disabled = file.disabled = true;
       try {
         const r = await PollStore.departments(WORKLOAD[range.value], chart);
-        pushFlash(t("pasteDone", { n: r.departments.length, p: r.part_time }), "success");
+        pushFlash(t("pasteDone", { n: r.departments.length, m: r.managers, p: r.part_time }), "success");
         await route(); // the people's categories on this page may have changed too
       } catch (e) {
         busy = area.disabled = file.disabled = false;
@@ -657,6 +657,7 @@
     const ping = await PollStore.ping();
     // The results work without the departments too, so a failed read only leaves them empty.
     const departments = await PollStore.departments().catch((e) => (console.warn("departments", e), { departments: [], min: 0, at: 0 }));
+    const tags = await PollStore.peopleTags().catch((e) => (console.warn("tags", e), null));
     const pollIds = Object.keys(cfg.TEAMS);
     const people = cfg.TEAMS[pollIds[0]].members;
     // Per poll: average percentile score (0..100) over the ballots that ranked the person.
@@ -786,7 +787,7 @@
 
     document.getElementById("btn-reset-main").onclick = doReset;
     initDepartments(document.getElementById("departments"), departments);
-    Vote2.initGroups(document.getElementById("groups"));
+    Vote2.initGroups(document.getElementById("groups"), tags);
   }
 
   renderLangSwitch();
