@@ -756,16 +756,13 @@ button, input, select, textarea { font-family: inherit; }
 /* Version 2: version picker, stages, 0-10 sliders */
 .rate-group { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 1.1rem; background: var(--bg2); border-bottom: 1px solid var(--border); }
 .rate-group span { font-size: .85rem; color: var(--muted); font-weight: 400; }
-.group-counts { margin: 8px 0 12px; font-weight: 600; }
 .group-tags { margin: 0 0 14px; font-size: .95rem; }
 .group-tags.warn { color: #b45309; font-weight: 600; }
 .group-tags ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
 .group-tags li { padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); }
 .group-tags li.used { color: var(--text); background: #eef4ff; }
-.group-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 6px 24px; }
-.group-list label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
-.group-list select { font-size: .95rem; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
-@media (max-width: 640px) { .group-list { grid-template-columns: minmax(0, 1fr); } }
+.group-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 24px; margin: 10px 0 14px; }
+.group-list p { font-size: .95rem; }
 .admin-only { flex: 1 1 100%; text-align: center; font-size: .9rem; margin-top: 10px; }
 .hero .btn.secondary { display: inline-block; text-decoration: none; margin: 0 2px 6px; }
 .room-admin-wrap .version-box, #room-admin .version-box { flex: 1 1 100%; margin-top: 16px; }

@@ -762,7 +762,7 @@
 
       <section class="dept-box" id="version-box">${versionHtml(room)}<p class="muted">${t("verDesc")}</p></section>
 
-      <section class="dept-box" id="groups"></section>
+      <section class="dept-box" id="groups">${Vote2.groupsHtml(tags)}</section>
 
       <div class="reset-box">
         <div>
@@ -791,7 +791,6 @@
 
     document.getElementById("btn-reset-main").onclick = doReset;
     initDepartments(document.getElementById("departments"), departments);
-    Vote2.initGroups(document.getElementById("groups"), tags);
   }
 
   renderLangSwitch();

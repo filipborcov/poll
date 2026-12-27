@@ -767,16 +767,13 @@ button, input, select, textarea { font-family: inherit; }
 /* Version 2: version picker, stages, 0-10 sliders */
 .rate-group { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 1.1rem; background: var(--bg2); border-bottom: 1px solid var(--border); }
 .rate-group span { font-size: .85rem; color: var(--muted); font-weight: 400; }
-.group-counts { margin: 8px 0 12px; font-weight: 600; }
 .group-tags { margin: 0 0 14px; font-size: .95rem; }
 .group-tags.warn { color: #b45309; font-weight: 600; }
 .group-tags ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
 .group-tags li { padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); }
 .group-tags li.used { color: var(--text); background: #eef4ff; }
-.group-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 6px 24px; }
-.group-list label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
-.group-list select { font-size: .95rem; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
-@media (max-width: 640px) { .group-list { grid-template-columns: minmax(0, 1fr); } }
+.group-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 24px; margin: 10px 0 14px; }
+.group-list p { font-size: .95rem; }
 .admin-only { flex: 1 1 100%; text-align: center; font-size: .9rem; margin-top: 10px; }
 .hero .btn.secondary { display: inline-block; text-decoration: none; margin: 0 2px 6px; }
 .room-admin-wrap .version-box, #room-admin .version-box { flex: 1 1 100%; margin-top: 16px; }
@@ -945,14 +942,14 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     SUBTITLE: "",
     TEAMS,
     ROSTER: [], // everyone, in ballot order, including people who left
-    PEOPLE2: [], // version 2: [{name, group, idx}], part-time people included
+    PEOPLE2: [], // version 2: [{name, group}], part-time people included
     AVATARS: {}, // name -> photo; without one (or if it fails to load) initials are shown
     // people: [{name, photo?, left?, gone?, group?}] in ballot order, see api/people.js.
     setPeople(people) {
       cfg.ROSTER = people.map((p) => p.name);
       cfg.AVATARS = Object.fromEntries(people.filter((p) => p.photo).map((p) => [p.name, p.photo]));
       cfg.PEOPLE2 = people
-        .map((p, idx) => ({ name: p.name, group: p.group || "t", idx, gone: p.gone === undefined ? !!p.left : p.gone }))
+        .map((p) => ({ name: p.name, group: p.group || "t", gone: p.gone === undefined ? !!p.left : p.gone }))
         .filter((p) => !p.gone);
       const members = people.filter((p) => !p.left).map((p) => p.name);
       for (const id in TEAMS) TEAMS[id].members = members;
@@ -1047,9 +1044,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       verDesc: "Ballots of both versions are kept separately. Results below are for the selected version.",
       verLocked: "Voting is open. To change the version, return everyone to the waiting room first.",
       ver1: "Version 1: people on a 0–100 scale",
-      ver2: "Version 2: people, then departments",
+      ver2: "Version 2: team, then departments",
       errNoDepts: "There are no departments to vote on. Load them on the results page first.",
-      stage1: "People",
+      stage1: "Team",
       stage2: "Departments",
       stageN: "Stage {n}",
       s1: "Works at full capacity",
@@ -1065,7 +1062,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       need1: "Score at least one person.",
       need1d: "Score at least one department.",
       leftOut: "Without a full score: {n}. Missing scores will not be counted. Submit anyway?",
-      done2: "Thank you! You have voted for people and departments.",
+      done2: "Thank you! You have voted for the team and departments.",
       waitOthers: "The admin will see the results.",
       r2Title: "🏆 Results, version 2",
       r2Scale: "score 1 × score 2 × score 3, up to 1000",
@@ -1073,13 +1070,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "The departments came without hours, so score 3 and the total can't be calculated. Once Teamsite Pro sends hours, load the departments again.",
       r2Unmatched: "In departments but not among the people in the vote: {names}",
       r2Depts: "Department scores",
-      startNoDepts: "No departments are loaded, so people can only be rated in stage 1. Stage 2 and the total come later: return everyone to the waiting room, load the departments and start again. Votes already cast are kept. Start with stage 1 only?",
-      wait2: "Thank you! Your scores for people are saved.",
+      startNoDepts: "No departments are loaded, so only stage 1 (Team) is possible now. Stage 2 and the total come later: return everyone to the waiting room, load the departments and start again. Votes already cast are kept. Start with stage 1 only?",
+      wait2: "Thank you! Your scores for the team are saved.",
       wait2Desc: "Department voting will open a bit later. Keep this page open.",
       asParticipant: "Open as a participant",
       adminOnly: "Only you, the admin, see these buttons and the results.",
       groupsTitle: "People categories",
-      groupsDesc: "Used in version 2. Categories come from the Teamsite Pro tags “manager” and “part-time”; what you choose here wins over a tag. A change is saved at once. Part-time people are not shown in version 1.",
+      groupsDesc: "Used in version 2. Categories come from the Teamsite Pro tags “manager” and “part-time”; everyone else is in the Technical department. Change a tag in Teamsite Pro and load the data again. Part-time people are not shown in version 1.",
       tagsFound: "Tags found in Teamsite Pro:",
       tagsNone: "No tags found in Teamsite Pro.",
       tagsDept: "(in a department)",
@@ -1166,9 +1163,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       verDesc: "Abiejų versijų biuleteniai saugomi atskirai. Žemiau rodomi pasirinktos versijos rezultatai.",
       verLocked: "Balsavimas vyksta. Norėdami pakeisti versiją, pirmiausia grąžinkite visus į laukimo kambarį.",
       ver1: "1 versija: žmonės skalėje 0–100",
-      ver2: "2 versija: žmonės, tada skyriai",
+      ver2: "2 versija: komanda, tada skyriai",
       errNoDepts: "Nėra skyrių balsavimui. Pirmiausia įkelkite juos rezultatų puslapyje.",
-      stage1: "Žmonės",
+      stage1: "Komanda",
       stage2: "Skyriai",
       stageN: "{n} etapas",
       s1: "Dirba visu pajėgumu",
@@ -1184,7 +1181,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       need1: "Įvertinkite bent vieną žmogų.",
       need1d: "Įvertinkite bent vieną skyrių.",
       leftOut: "Be pilno įvertinimo: {n}. Trūkstami balai nebus skaičiuojami. Vis tiek pateikti?",
-      done2: "Ačiū! Jūs balsavote už žmones ir skyrius.",
+      done2: "Ačiū! Jūs balsavote už komandą ir skyrius.",
       waitOthers: "Rezultatus matys administratorius.",
       r2Title: "🏆 Rezultatai, 2 versija",
       r2Scale: "1 balas × 2 balas × 3 balas, iki 1000",
@@ -1192,13 +1189,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "Skyriai gauti be valandų, todėl 3 balo ir bendro rezultato apskaičiuoti negalima. Kai Teamsite Pro siųs valandas, įkelkite skyrius iš naujo.",
       r2Unmatched: "Yra skyriuose, bet ne tarp balsavimo žmonių: {names}",
       r2Depts: "Skyrių balai",
-      startNoDepts: "Skyriai neįkelti, todėl galima tik vertinti žmones 1 etape. 2 etapas ir bendras rezultatas bus vėliau: grąžinkite visus į laukimo kambarį, įkelkite skyrius ir pradėkite iš naujo. Atiduoti balsai išliks. Pradėti tik 1 etapą?",
-      wait2: "Ačiū! Jūsų žmonių įvertinimai išsaugoti.",
+      startNoDepts: "Skyriai neįkelti, todėl dabar galimas tik 1 etapas „Komanda“. 2 etapas ir bendras rezultatas bus vėliau: grąžinkite visus į laukimo kambarį, įkelkite skyrius ir pradėkite iš naujo. Atiduoti balsai išliks. Pradėti tik 1 etapą?",
+      wait2: "Ačiū! Jūsų komandos įvertinimai išsaugoti.",
       wait2Desc: "Balsavimas už skyrius prasidės kiek vėliau. Neuždarykite šio puslapio.",
       asParticipant: "Atidaryti kaip dalyvis",
       adminOnly: "Šiuos mygtukus ir rezultatus matote tik jūs, administratorius.",
       groupsTitle: "Žmonių kategorijos",
-      groupsDesc: "Naudojamos 2 versijoje. Kategorijos nustatomos pagal Teamsite Pro žymas „manager“ ir „part-time“; čia pasirinkta kategorija svarbesnė už žymą. Pakeitimas išsaugomas iš karto. Part-time žmonės 1 versijoje nerodomi.",
+      groupsDesc: "Naudojamos 2 versijoje. Kategorijos nustatomos pagal Teamsite Pro žymas „manager“ ir „part-time“; visi kiti yra Technical department. Pakeiskite žymą Teamsite Pro ir įkelkite duomenis iš naujo. Part-time žmonės 1 versijoje nerodomi.",
       tagsFound: "Teamsite Pro rastos žymos:",
       tagsNone: "Teamsite Pro žymų nerasta.",
       tagsDept: "(skyriuje)",
@@ -1282,9 +1279,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       verDesc: "Бюллетени обеих версий хранятся отдельно. Ниже показаны результаты выбранной версии.",
       verLocked: "Идёт голосование. Чтобы сменить версию, сначала верните всех в комнату ожидания.",
       ver1: "Версия 1: люди на шкале 0–100",
-      ver2: "Версия 2: люди, потом отделы",
+      ver2: "Версия 2: команда, потом отделы",
       errNoDepts: "Нет отделов для голосования. Сначала подгрузите их на странице результатов.",
-      stage1: "Люди",
+      stage1: "Команда",
       stage2: "Отделы",
       stageN: "Этап {n}",
       s1: "Работает на максимум",
@@ -1300,7 +1297,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       need1: "Оцените хотя бы одного человека.",
       need1d: "Оцените хотя бы один отдел.",
       leftOut: "Без полной оценки: {n}. Недостающие оценки не будут учтены. Всё равно отправить?",
-      done2: "Спасибо! Вы проголосовали за людей и за отделы.",
+      done2: "Спасибо! Вы проголосовали за команду и за отделы.",
       waitOthers: "Результаты увидит администратор.",
       r2Title: "🏆 Результаты, версия 2",
       r2Scale: "балл 1 × балл 2 × балл 3, до 1000",
@@ -1308,13 +1305,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "Отделы пришли без часов, поэтому балл 3 и итог не посчитать. Когда Teamsite Pro начнёт отдавать часы, подгрузите отделы ещё раз.",
       r2Unmatched: "Есть в отделах, но нет среди людей голосования: {names}",
       r2Depts: "Оценки отделов",
-      startNoDepts: "Отделы не подгружены, поэтому сейчас можно только оценить людей, это этап 1. Этап 2 и итог будут позже: верните всех в комнату ожидания, подгрузите отделы и начните снова. Уже отданные голоса сохранятся. Начать только с этапа 1?",
-      wait2: "Спасибо! Ваши оценки людей сохранены.",
+      startNoDepts: "Отделы не подгружены, поэтому сейчас возможен только этап 1 «Команда». Этап 2 и итог будут позже: верните всех в комнату ожидания, подгрузите отделы и начните снова. Уже отданные голоса сохранятся. Начать только с этапа 1?",
+      wait2: "Спасибо! Ваши оценки команды сохранены.",
       wait2Desc: "Голосование за отделы откроется чуть позже. Не закрывайте эту страницу.",
       asParticipant: "Открыть как участник",
       adminOnly: "Эти кнопки и результаты видите только вы, администратор.",
       groupsTitle: "Категории людей",
-      groupsDesc: "Для версии 2. Категории берутся из тегов Teamsite Pro «менеджер» и «part-time», но выбранное здесь важнее тега. Изменение сохраняется сразу. В версии 1 люди part-time не показываются.",
+      groupsDesc: "Для версии 2. Категории берутся из тегов Teamsite Pro «менеджер» и «part-time», все остальные в Technical department. Чтобы изменить категорию, поменяй тег в Teamsite Pro и загрузи данные ещё раз. В версии 1 люди part-time не показываются.",
       tagsFound: "Теги, найденные в Teamsite Pro:",
       tagsNone: "В Teamsite Pro тегов не нашлось.",
       tagsDept: "(в отделе)",
@@ -1398,9 +1395,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       verDesc: "Екі нұсқаның бюллетеньдері бөлек сақталады. Төменде таңдалған нұсқаның нәтижелері көрсетілген.",
       verLocked: "Дауыс беру жүріп жатыр. Нұсқаны өзгерту үшін алдымен барлығын күту бөлмесіне қайтарыңыз.",
       ver1: "1-нұсқа: адамдар 0–100 шкаласында",
-      ver2: "2-нұсқа: адамдар, содан кейін бөлімдер",
+      ver2: "2-нұсқа: команда, содан кейін бөлімдер",
       errNoDepts: "Дауыс беретін бөлімдер жоқ. Алдымен оларды нәтижелер бетінде жүктеңіз.",
-      stage1: "Адамдар",
+      stage1: "Команда",
       stage2: "Бөлімдер",
       stageN: "{n}-кезең",
       s1: "Барынша жұмыс істейді",
@@ -1416,7 +1413,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       need1: "Кемінде бір адамды бағалаңыз.",
       need1d: "Кемінде бір бөлімді бағалаңыз.",
       leftOut: "Толық бағасы жоқ: {n}. Жетіспейтін бағалар есептелмейді. Бәрібір жіберу керек пе?",
-      done2: "Рақмет! Сіз адамдарға және бөлімдерге дауыс бердіңіз.",
+      done2: "Рақмет! Сіз командаға және бөлімдерге дауыс бердіңіз.",
       waitOthers: "Нәтижелерді әкімші көреді.",
       r2Title: "🏆 Нәтижелер, 2-нұсқа",
       r2Scale: "1-балл × 2-балл × 3-балл, 1000-ға дейін",
@@ -1424,13 +1421,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "Бөлімдер сағатсыз келді, сондықтан 3-балл мен қорытындыны есептеу мүмкін емес. Teamsite Pro сағаттарды жібере бастағанда, бөлімдерді қайта жүктеңіз.",
       r2Unmatched: "Бөлімдерде бар, бірақ дауыс берудегі адамдар арасында жоқ: {names}",
       r2Depts: "Бөлімдер бағалары",
-      startNoDepts: "Бөлімдер жүктелмеген, сондықтан қазір тек адамдарды бағалауға болады, бұл 1-кезең. 2-кезең мен қорытынды кейінірек болады: барлығын күту бөлмесіне қайтарып, бөлімдерді жүктеп, қайта бастаңыз. Берілген дауыстар сақталады. Тек 1-кезеңді бастау керек пе?",
-      wait2: "Рақмет! Адамдарға қойған бағаларыңыз сақталды.",
+      startNoDepts: "Бөлімдер жүктелмеген, сондықтан қазір тек 1-кезең «Команда» мүмкін. 2-кезең мен қорытынды кейінірек болады: барлығын күту бөлмесіне қайтарып, бөлімдерді жүктеп, қайта бастаңыз. Берілген дауыстар сақталады. Тек 1-кезеңді бастау керек пе?",
+      wait2: "Рақмет! Командаға қойған бағаларыңыз сақталды.",
       wait2Desc: "Бөлімдер үшін дауыс беру сәл кейінірек ашылады. Бұл бетті жаппаңыз.",
       asParticipant: "Қатысушы ретінде ашу",
       adminOnly: "Бұл түймелер мен нәтижелерді тек сіз, әкімші, көресіз.",
       groupsTitle: "Адамдар санаттары",
-      groupsDesc: "2-нұсқада қолданылады. Санаттар Teamsite Pro-дағы «менеджер» және «part-time» белгілерінен алынады; осында таңдалғаны белгіден маңызды. Өзгеріс бірден сақталады. Part-time адамдар 1-нұсқада көрсетілмейді.",
+      groupsDesc: "2-нұсқада қолданылады. Санаттар Teamsite Pro-дағы «менеджер» және «part-time» белгілерінен алынады; қалғандары Technical department санатында. Өзгерту үшін Teamsite Pro-да белгіні ауыстырып, деректерді қайта жүктеңіз. Part-time адамдар 1-нұсқада көрсетілмейді.",
       tagsFound: "Teamsite Pro-да табылған белгілер:",
       tagsNone: "Teamsite Pro-да белгілер табылмады.",
       tagsDept: "(бөлімде)",
@@ -1582,16 +1579,6 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     } catch (e) {
       console.warn("people load failed", e);
     }
-  }
-
-  // Admin: a person's category in version 2 ("m", "t" or "p"); idx = position in the roster.
-  async function setGroup(idx, group) {
-    const { res, data } = await api("/api/people", {
-      method: "POST",
-      headers: Object.assign({ "Content-Type": "application/json" }, adminHeaders()),
-      body: JSON.stringify({ idx, group }),
-    });
-    if (!res.ok) throw new Error((data && data.error) || "api " + res.status);
   }
 
   // Admin: the Teamsite Pro tags the categories come from: {loaded, tags: [{tag, dept, n, group}]}.
@@ -1937,7 +1924,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   }
 
   window.PollStore = {
-    loadPeople, setGroup, peopleTags, room, roomAction, getAdminKey: () => adminKey,
+    loadPeople, peopleTags, room, roomAction, getAdminKey: () => adminKey,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments, parseOrgChart,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
@@ -2427,42 +2414,17 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         ${tags.tags.some((x) => x.group === "m") ? "" : `<p class="group-tags warn">${t("tagsNoManager")}</p>`}`;
     }
 
-    function initGroups(box, tags) {
-      const paint = () => {
-        const n = (g) => cfg.PEOPLE2.filter((p) => p.group === g).length;
-        box.querySelector("[data-counts]").textContent = GROUPS.map((g) => `${t("group_" + g)}: ${n(g)}`).join(" · ");
-      };
-      const list = cfg.PEOPLE2.slice().sort((a, b) => a.name.localeCompare(b.name));
-      box.innerHTML = `
+    // Read only: the categories are set by the tags in Teamsite Pro.
+    function groupsHtml(tags) {
+      const names = (g) => cfg.PEOPLE2.filter((p) => p.group === g).map((p) => p.name).sort((a, b) => a.localeCompare(b));
+      return `
         <strong>${t("groupsTitle")}</strong>
         <p class="muted">${t("groupsDesc")}</p>
-        <p class="group-counts" data-counts></p>
-        ${tagsHtml(tags)}
-        <div class="group-list">${list
-          .map(
-            (p) => `<label><span class="who">${avatar(p.name)}<span>${esc(p.name)}</span></span>
-              <select data-idx="${p.idx}">${GROUPS.map((g) => `<option value="${g}" ${p.group === g ? "selected" : ""}>${t("group_" + g)}</option>`).join("")}</select></label>`
-          )
-          .join("")}</div>`;
-      box.addEventListener("change", async (e) => {
-        const p = cfg.PEOPLE2.find((x) => x.idx === Number(e.target.dataset.idx));
-        if (!p) return;
-        const group = e.target.value;
-        e.target.disabled = true;
-        try {
-          await PollStore.setGroup(p.idx, group);
-          p.group = group;
-          paint();
-        } catch (err) {
-          e.target.value = p.group;
-          showFlashTop(t("saveFailed") + ": " + esc(err.message));
-        }
-        e.target.disabled = false;
-      });
-      paint();
+        <div class="group-list">${GROUPS.map((g) => `<div><b>${t("group_" + g)}: ${names(g).length}</b><p>${esc(names(g).join(", ")) || "—"}</p></div>`).join("")}</div>
+        ${tagsHtml(tags)}`;
     }
 
-    return { renderVoting, resultsHtml, clearDrafts, initGroups };
+    return { renderVoting, resultsHtml, clearDrafts, groupsHtml };
   };
 })();
 (function () {
@@ -3229,7 +3191,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
       <section class="dept-box" id="version-box">${versionHtml(room)}<p class="muted">${t("verDesc")}</p></section>
 
-      <section class="dept-box" id="groups"></section>
+      <section class="dept-box" id="groups">${Vote2.groupsHtml(tags)}</section>
 
       <div class="reset-box">
         <div>
@@ -3258,7 +3220,6 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
     document.getElementById("btn-reset-main").onclick = doReset;
     initDepartments(document.getElementById("departments"), departments);
-    Vote2.initGroups(document.getElementById("groups"), tags);
   }
 
   renderLangSwitch();
