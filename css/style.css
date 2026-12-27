@@ -427,6 +427,13 @@ body {
   border: 2px solid var(--primary);
 }
 .workload input::-moz-range-thumb, .score input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--primary); }
+.dept-paste { margin-top: 14px; font-size: .95rem; }
+.dept-paste summary { cursor: pointer; font-weight: 600; }
+.dept-paste ol { margin: 10px 0; padding-left: 1.4em; line-height: 1.6; }
+.dept-paste a { color: var(--primary2); font-weight: 600; }
+.dept-paste textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--border); border-radius: 8px; resize: vertical; }
+.paste-err { color: var(--primary2); font-weight: 600; }
+.paste-err:not(:empty) { margin-top: 8px; }
 .dept-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .dept-list:not(:empty) { margin-top: 16px; }
 .dept { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }

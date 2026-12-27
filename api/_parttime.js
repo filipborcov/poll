@@ -20,10 +20,14 @@ async function partTimeIds() {
   if (!Array.isArray(members) || !members.some((m) => Array.isArray(m.tags))) {
     throw new Error("Teamsite Pro answered without people or tags");
   }
+  return partTimeOf(members);
+}
+
+function partTimeOf(members) {
   return members
     .filter((m) => (m.tags || []).some((t) => PART_TIME.test(String(t))))
     .map((m) => Number(m.id))
     .filter(Number.isFinite);
 }
 
-module.exports = { partTimeIds };
+module.exports = { partTimeIds, partTimeOf };

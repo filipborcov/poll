@@ -1,6 +1,8 @@
 // Departments from Teamsite Pro (the org chart app), with their people and hours. Admin only.
 // GET  /api/departments -> {departments: [{id, name, parent, vep, hours, people: [{id, name, hours}]}], min, at}, as saved last
 // POST /api/departments {min} -> fetches them again from Teamsite Pro, saves them, and answers the same.
+//   With {members, teams} in the body these are used instead (the admin pasted the org chart by hand, see
+//   parseOrgChart in js/storage.js); people tagged part-time are then saved too, for api/people.js.
 //   min = the workload picked on the slider: the departments in use are those with hours >= min (0 = all).
 //   All departments are saved, so the slider can also be moved back.
 //
@@ -13,6 +15,8 @@
 // TEAMSITE_API_URL (optional, another address).
 const { db, getMeta, cors, body, fail } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
+const { partTimeOf } = require("./_parttime");
+const { listPeople } = require("./people");
 
 const TIMEOUT_MS = 8000;
 const API_URL = process.env.TEAMSITE_API_URL || "https://team.site.pro/api/team/members";
@@ -41,10 +45,13 @@ async function fetchOrgChart() {
   }
   if (r.status === 401 || r.status === 403) throw new SyncError("unauthorized", "HTTP " + r.status);
   if (!r.ok) throw new SyncError("unreachable", "HTTP " + r.status);
-  const { data } = (await r.json().catch(() => null)) || {};
+  return checked(((await r.json().catch(() => null)) || {}).data);
+}
+
+function checked(data) {
   // An empty answer must not wipe the departments saved before.
   if (!data || !Array.isArray(data.members) || !Array.isArray(data.teams) || !data.teams.length) {
-    throw new SyncError("bad_answer", "unexpected answer from " + API_URL);
+    throw new SyncError("bad_answer", "not an org chart");
   }
   return data;
 }
@@ -98,12 +105,27 @@ module.exports = async function handler(req, res) {
     if (req.method === "GET") {
       return res.status(200).json(JSON.parse(await getMeta(c, "departments", '{"departments":[],"min":0,"at":0}')));
     }
-    const saved = build(await fetchOrgChart(), Math.max(0, Number(body(req).min) || 0));
-    await c.execute({
-      sql: "INSERT INTO meta (k, v) VALUES ('departments', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
-      args: [JSON.stringify(saved)],
+    const b = body(req);
+    const pasted = b.members || b.teams ? checked(b) : null;
+    const partTime = pasted && partTimeOf(pasted.members);
+    if (pasted) {
+      // Teamsite Pro itself leaves out people who left ClickUp; the pasted chart still has them.
+      const here = new Set((await listPeople(c)).filter((p) => !p.gone).map((p) => String(p.cu)));
+      pasted.members = pasted.members.filter((m) => !/^\d+$/.test(String(m.id)) || here.has(String(m.id)));
+    }
+    const min = Math.max(0, Number(b.min) || 0);
+    const before = JSON.parse(await getMeta(c, "departments", "null"));
+    // Without a token the pasted departments stay, and the button only applies the slider.
+    const saved =
+      !pasted && !process.env.TEAMSITE_API_TOKEN && before && before.departments.length
+        ? { ...before, min }
+        : build(pasted || (await fetchOrgChart()), min);
+    const put = (k, v) => ({
+      sql: "INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
+      args: [k, JSON.stringify(v)],
     });
-    return res.status(200).json(saved);
+    await c.batch([put("departments", saved), ...(partTime ? [put("part_time", partTime)] : [])], "write");
+    return res.status(200).json(partTime ? { ...saved, part_time: partTime.length } : saved);
   } catch (e) {
     if (!(e instanceof SyncError)) return fail(res, e);
     console.error("poll departments:", e.code, e.message);

@@ -544,8 +544,19 @@
           <output></output></label>
         <button type="button" class="btn primary">${t("depBtn")}</button>
       </div>
+      <details class="dept-paste" ${data.at ? "" : "open"}>
+        <summary>${t("pasteTitle")}</summary>
+        <ol>
+          <li><a href="https://team.site.pro/api/data?_format=json" target="_blank" rel="noopener">${t("pasteOpen")}</a> ${t("pasteSignIn")}</li>
+          <li>${t("pasteCopy")}</li>
+          <li>${t("pasteHere")}</li>
+        </ol>
+        <textarea rows="3" spellcheck="false" placeholder="${t("pastePlaceholder")}" aria-label="${t("pastePlaceholder")}"></textarea>
+        <label class="muted">${t("pasteFile")} <input type="file" accept=".json,.txt,application/json,text/plain"></label>
+        <p class="paste-err" role="alert"></p>
+      </details>
       <div class="dept-list"></div>`;
-    const range = box.querySelector("input");
+    const range = box.querySelector(".workload input");
     const btn = box.querySelector("button");
     const paint = () => {
       const noHours = data.departments.some((d) => d.hours == null);
@@ -565,6 +576,34 @@
         : t("depNever");
     };
     range.addEventListener("input", paint);
+
+    // Pasting (or choosing a file) loads at once, no other button to press.
+    const area = box.querySelector("textarea");
+    const file = box.querySelector("input[type=file]");
+    let busy = false;
+    const load = async (text) => {
+      if (busy) return;
+      const err = box.querySelector(".paste-err");
+      err.textContent = "";
+      if (!text.trim()) return;
+      const chart = PollStore.parseOrgChart(text);
+      if (!chart) {
+        err.textContent = t("pasteBad");
+        return;
+      }
+      busy = true;
+      area.disabled = file.disabled = true;
+      try {
+        const r = await PollStore.departments(WORKLOAD[range.value], chart);
+        pushFlash(t("pasteDone", { n: r.departments.length, p: r.part_time }), "success");
+        await route(); // the people's categories on this page may have changed too
+      } catch (e) {
+        busy = area.disabled = file.disabled = false;
+        err.textContent = t("depErr", { e: e.message });
+      }
+    };
+    area.addEventListener("input", () => load(area.value));
+    file.addEventListener("change", async () => file.files[0] && load(await file.files[0].text()));
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       btn.textContent = t("depLoading");

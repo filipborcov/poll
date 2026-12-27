@@ -350,12 +350,59 @@
   const departments2 = async () => (await getV2("device=" + encodeURIComponent(getDeviceId()))).departments;
   const results2 = () => getV2("results=1");
 
+  // The org chart as team.site.pro/api/data?_format=json shows it to someone signed in there, copied by hand:
+  // {chart: [{id, name, parent_id, description = end product}], people: [{id, name, tags}],
+  // assignments: [{department_id, person_id, hours}]}. Only what the poll needs leaves this browser.
+  function parseOrgChart(text) {
+    let raw = null;
+    // The browser may add words of its own around the data.
+    try { raw = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch (_) {}
+    if (raw && raw.data && !raw.chart) raw = raw.data;
+    if (!raw || ![raw.chart, raw.people, raw.assignments].every(Array.isArray) || !raw.chart.length) return null;
+    const plain = (html) =>
+      new DOMParser()
+        .parseFromString(String(html || "").replace(/<br\s*\/?>|<\/(p|div|li)>/gi, "\n"), "text/html")
+        .body.textContent.trim();
+    const hours = (v) => Number((String(v == null ? "" : v).replace(",", ".").match(/-?\d+(\.\d+)?/) || [0])[0]);
+    // Someone can be there twice: a card added by hand (it has the departments) and one from ClickUp, whose
+    // numeric id the poll knows. Count both as the ClickUp one, by email or, failing that, by a name used once.
+    const fromClickUp = raw.people.filter((p) => /^\d+$/.test(String(p.id)));
+    const key = (v) => String(v || "").trim().toLowerCase();
+    const realId = {};
+    for (const p of raw.people) {
+      realId[p.id] = String(p.id);
+      if (fromClickUp.includes(p)) continue;
+      const same = (f) => (key(p[f]) ? fromClickUp.filter((o) => key(o[f]) === key(p[f])) : []);
+      const hit = [same("email"), same("field_Email"), same("name")].find((l) => l.length === 1);
+      if (hit) realId[p.id] = String(hit[0].id);
+    }
+    const of = {}; // person id -> department id -> hours; someone may be in a department twice, in two roles
+    for (const a of raw.assignments) {
+      const id = realId[a.person_id];
+      if (!id) continue;
+      const mine = (of[id] = of[id] || {});
+      mine[a.department_id] = (mine[a.department_id] || 0) + hours(a.hours);
+    }
+    return {
+      teams: raw.chart.map((d) => ({ id: d.id, name: d.name, parentId: d.parent_id, vep: plain(d.description) })),
+      members: raw.people.filter((p) => realId[p.id] === String(p.id)).map((p) => ({
+        id: p.id,
+        name: p.name,
+        tags: raw.people
+          .filter((o) => realId[o.id] === String(p.id))
+          .flatMap((o) => (Array.isArray(o.tags) ? o.tags : String(o.tags || "").split(/[,;]/))),
+        teams: Object.entries(of[p.id] || {}).map(([id, h]) => ({ id, hours: h })),
+      })),
+    };
+  }
+
   // Departments from Teamsite Pro: the saved ones, or, with a workload given, loaded again and saved with it.
-  async function departments(min) {
+  // chart = the result of parseOrgChart, saved instead of asking Teamsite Pro.
+  async function departments(min, chart) {
     const { res, data } = await api("/api/departments", {
       cache: "no-store",
       headers: Object.assign({ "Content-Type": "application/json" }, adminHeaders()),
-      ...(min == null ? {} : { method: "POST", body: JSON.stringify({ min }) }),
+      ...(min == null ? {} : { method: "POST", body: JSON.stringify({ min, ...chart }) }),
     });
     if (!res.ok || !data) {
       const e = new Error((data && data.error) || "api " + res.status);
@@ -386,7 +433,7 @@
 
   window.PollStore = {
     loadPeople, setGroup, room, roomAction, getAdminKey: () => adminKey,
-    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments,
+    load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments, parseOrgChart,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
     cacheGet: () => ({ votes: localGet() }),
