@@ -4,6 +4,7 @@
 //   join  {device, nick, agree: true}  enter the room (or change your nickname)
 //   leave {device}                     leave the room
 //   start | stop                       (admin) open voting for everyone / send everyone back to the room
+//         {people_only: true}          version 2 without departments: only its first stage
 //   version {version: 1 | 2}           (admin) which poll people will get; not while voting is open
 //   kick  {nick}                       (admin) remove someone from the room
 // Nobody but the server ever sees device ids; the room only shows nicknames.
@@ -122,7 +123,8 @@ module.exports = async function handler(req, res) {
           // The departments the admin's slider shows are the ones people vote on, fixed from here on.
           const { departments, min } = JSON.parse(await getMeta(c, "departments", '{"departments":[],"min":0}'));
           const open = departments.filter((d) => d.hours == null || d.hours >= (min || 0));
-          if (!open.length) return res.status(409).json({ error: "no_departments" });
+          // Without departments people can still be rated; stage 2 opens after departments are loaded and voting restarted.
+          if (!open.length && b.people_only !== true) return res.status(409).json({ error: "no_departments" });
           stmts.push(setMeta("round2", JSON.stringify(open)));
         }
         await c.batch(stmts, "write");

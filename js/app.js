@@ -154,13 +154,36 @@
       .join("");
   }
 
+  // Which poll people will get. Can't be changed while voting is open.
+  function versionHtml(room) {
+    const open = room.state === "voting";
+    return `<div class="version-box">
+        <strong>${t("verTitle")}</strong>
+        <div class="versions">
+          ${[1, 2].map((v) => `<label><input type="radio" name="version" value="${v}" ${room.version === v ? "checked" : ""} ${open ? "disabled" : ""}><span>${t("ver" + v)}</span></label>`).join("")}
+        </div>
+        ${open ? `<p class="muted">${t("verLocked")}</p>` : ""}
+      </div>`;
+  }
+
+  async function changeVersion(e) {
+    if (!e.target.matches('.version-box [name="version"]')) return;
+    try {
+      await PollStore.roomAction("version", { version: Number(e.target.value) });
+    } catch (err) {
+      pushFlash(err.code === "voting_open" ? t("verLocked") : esc(err.message), "error");
+    }
+    route();
+  }
+  root.addEventListener("change", changeVersion);
+
   function adminBarHtml(room) {
     if (!room.admin) return "";
     const main =
       room.state === "waiting"
         ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
         : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
-    return `<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a></div>`;
+    return `${versionHtml(room)}<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a></div>`;
   }
 
   function roomPanelHtml(room) {
@@ -362,7 +385,10 @@
     }
     el.disabled = true;
     try {
-      const room = await PollStore.roomAction(action, extra);
+      const room = await PollStore.roomAction(action, extra).catch((err) => {
+        if (err.code !== "no_departments" || !confirm(t("startNoDepts"))) throw err;
+        return PollStore.roomAction(action, { people_only: true });
+      });
       if (action === "kick") {
         el.disabled = false;
         return updateRoomPanel(room);
@@ -654,13 +680,7 @@
         }</p>
       </header>
 
-      <section class="dept-box" id="version-box">
-        <strong>${t("verTitle")}</strong>
-        <div class="versions">
-          ${[1, 2].map((v) => `<label><input type="radio" name="version" value="${v}" ${room.version === v ? "checked" : ""} ${room.state === "voting" ? "disabled" : ""}><span>${t("ver" + v)}</span></label>`).join("")}
-        </div>
-        <p class="muted">${t(room.state === "voting" ? "verLocked" : "verDesc")}</p>
-      </section>
+      <section class="dept-box" id="version-box">${versionHtml(room)}<p class="muted">${t("verDesc")}</p></section>
 
       <div class="reset-box">
         <div>
@@ -688,16 +708,6 @@
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
-    document.getElementById("version-box").addEventListener("change", async (e) => {
-      let failed = "";
-      try {
-        await PollStore.roomAction("version", { version: Number(e.target.value) });
-      } catch (err) {
-        failed = err.code === "voting_open" ? t("verLocked") : err.message;
-      }
-      await renderAdmin(key);
-      if (failed) showFlash(failed, "error");
-    });
     initDepartments(document.getElementById("departments"), departments);
   }
 

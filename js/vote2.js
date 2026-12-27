@@ -71,6 +71,7 @@
 
     async function renderDepartments(room) {
       const list = await PollStore.departments2();
+      if (!list.length) return renderWait(room);
       const byId = Object.fromEntries(list.map((d) => [d.id, d]));
       const draft = readDraft("depts2");
       draft.order = list.map((d) => d.id);
@@ -180,6 +181,17 @@
     function showFlashTop(msg) {
       showFlash(msg, "error");
       window.scrollTo(0, 0);
+    }
+
+    // Voting was started without departments: stage 2 opens when the admin loads them and starts again.
+    function renderWait(room) {
+      document.title = cfg.TITLE;
+      root.innerHTML = `
+        <div id="flash" class="flash-wrap"></div>
+        ${stepper(2)}
+        <header class="hero"><h1>${t("wait2")}</h1><p class="subtitle">${t("wait2Desc")}</p></header>
+        ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
+      watchRoom(room, null, 3000);
     }
 
     function renderDone(room) {

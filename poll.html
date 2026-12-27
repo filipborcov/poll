@@ -758,6 +758,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 /* Version 2: version picker, stages, 0-10 sliders */
+.room-admin-wrap .version-box, #room-admin .version-box { flex: 1 1 100%; margin-top: 16px; }
 .versions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .versions label { flex: 1 1 260px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
 .versions label:has(:checked) { border-color: var(--primary); background: #FFF5F5; font-weight: 600; }
@@ -1002,6 +1003,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "The departments came without hours, so score 3 and the total can't be calculated. Once Teamsite Pro sends hours, load the departments again.",
       r2Unmatched: "In departments but not among the people in the vote: {names}",
       r2Depts: "Department scores",
+      startNoDepts: "No departments are loaded, so people can only be rated in stage 1. Stage 2 and the total come later: return everyone to the waiting room, load the departments and start again. Votes already cast are kept. Start with stage 1 only?",
+      wait2: "Thank you! Your scores for people are saved.",
+      wait2Desc: "Department voting will open a bit later. Keep this page open.",
       polls: {
         speed: ["Speed at work", "Periodic updates, reaction to posts, fast answers to your questions, etc."],
         comm: ["Communication", "Nice, friendly, help as much as you ask, always ready for help."],
@@ -1094,6 +1098,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "Skyriai gauti be valandų, todėl 3 balo ir bendro rezultato apskaičiuoti negalima. Kai Teamsite Pro siųs valandas, įkelkite skyrius iš naujo.",
       r2Unmatched: "Yra skyriuose, bet ne tarp balsavimo žmonių: {names}",
       r2Depts: "Skyrių balai",
+      startNoDepts: "Skyriai neįkelti, todėl galima tik vertinti žmones 1 etape. 2 etapas ir bendras rezultatas bus vėliau: grąžinkite visus į laukimo kambarį, įkelkite skyrius ir pradėkite iš naujo. Atiduoti balsai išliks. Pradėti tik 1 etapą?",
+      wait2: "Ačiū! Jūsų žmonių įvertinimai išsaugoti.",
+      wait2Desc: "Balsavimas už skyrius prasidės kiek vėliau. Neuždarykite šio puslapio.",
       polls: {
         speed: ["Darbo greitis", "Reguliarūs atnaujinimai, reakcija į įrašus, greiti atsakymai į jūsų klausimus ir pan."],
         comm: ["Bendravimas", "Malonus, draugiškas, padeda tiek, kiek paprašai, visada pasiruošęs padėti."],
@@ -1186,6 +1193,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "Отделы пришли без часов, поэтому балл 3 и итог не посчитать. Когда Teamsite Pro начнёт отдавать часы, подгрузите отделы ещё раз.",
       r2Unmatched: "Есть в отделах, но нет среди людей голосования: {names}",
       r2Depts: "Оценки отделов",
+      startNoDepts: "Отделы не подгружены, поэтому сейчас можно только оценить людей, это этап 1. Этап 2 и итог будут позже: верните всех в комнату ожидания, подгрузите отделы и начните снова. Уже отданные голоса сохранятся. Начать только с этапа 1?",
+      wait2: "Спасибо! Ваши оценки людей сохранены.",
+      wait2Desc: "Голосование за отделы откроется чуть позже. Не закрывайте эту страницу.",
       polls: {
         speed: ["Скорость в работе", "Регулярные апдейты, реакция на сообщения, быстрые ответы на ваши вопросы и т.д."],
         comm: ["Коммуникация", "Приятный, дружелюбный, помогает столько, сколько попросишь, всегда готов помочь."],
@@ -1278,6 +1288,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       r2NoHours: "Бөлімдер сағатсыз келді, сондықтан 3-балл мен қорытындыны есептеу мүмкін емес. Teamsite Pro сағаттарды жібере бастағанда, бөлімдерді қайта жүктеңіз.",
       r2Unmatched: "Бөлімдерде бар, бірақ дауыс берудегі адамдар арасында жоқ: {names}",
       r2Depts: "Бөлімдер бағалары",
+      startNoDepts: "Бөлімдер жүктелмеген, сондықтан қазір тек адамдарды бағалауға болады, бұл 1-кезең. 2-кезең мен қорытынды кейінірек болады: барлығын күту бөлмесіне қайтарып, бөлімдерді жүктеп, қайта бастаңыз. Берілген дауыстар сақталады. Тек 1-кезеңді бастау керек пе?",
+      wait2: "Рақмет! Адамдарға қойған бағаларыңыз сақталды.",
+      wait2Desc: "Бөлімдер үшін дауыс беру сәл кейінірек ашылады. Бұл бетті жаппаңыз.",
       polls: {
         speed: ["Жұмыс жылдамдығы", "Тұрақты жаңартулар, хабарламаларға жауап беру, сұрақтарыңызға жылдам жауаптар және т.б."],
         comm: ["Қарым-қатынас", "Сыпайы, мейірімді, сұрағаныңызша көмектеседі, әрқашан көмектесуге дайын."],
@@ -1993,6 +2006,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
     async function renderDepartments(room) {
       const list = await PollStore.departments2();
+      if (!list.length) return renderWait(room);
       const byId = Object.fromEntries(list.map((d) => [d.id, d]));
       const draft = readDraft("depts2");
       draft.order = list.map((d) => d.id);
@@ -2102,6 +2116,17 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     function showFlashTop(msg) {
       showFlash(msg, "error");
       window.scrollTo(0, 0);
+    }
+
+    // Voting was started without departments: stage 2 opens when the admin loads them and starts again.
+    function renderWait(room) {
+      document.title = cfg.TITLE;
+      root.innerHTML = `
+        <div id="flash" class="flash-wrap"></div>
+        ${stepper(2)}
+        <header class="hero"><h1>${t("wait2")}</h1><p class="subtitle">${t("wait2Desc")}</p></header>
+        ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
+      watchRoom(room, null, 3000);
     }
 
     function renderDone(room) {
@@ -2323,13 +2348,36 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       .join("");
   }
 
+  // Which poll people will get. Can't be changed while voting is open.
+  function versionHtml(room) {
+    const open = room.state === "voting";
+    return `<div class="version-box">
+        <strong>${t("verTitle")}</strong>
+        <div class="versions">
+          ${[1, 2].map((v) => `<label><input type="radio" name="version" value="${v}" ${room.version === v ? "checked" : ""} ${open ? "disabled" : ""}><span>${t("ver" + v)}</span></label>`).join("")}
+        </div>
+        ${open ? `<p class="muted">${t("verLocked")}</p>` : ""}
+      </div>`;
+  }
+
+  async function changeVersion(e) {
+    if (!e.target.matches('.version-box [name="version"]')) return;
+    try {
+      await PollStore.roomAction("version", { version: Number(e.target.value) });
+    } catch (err) {
+      pushFlash(err.code === "voting_open" ? t("verLocked") : esc(err.message), "error");
+    }
+    route();
+  }
+  root.addEventListener("change", changeVersion);
+
   function adminBarHtml(room) {
     if (!room.admin) return "";
     const main =
       room.state === "waiting"
         ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
         : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
-    return `<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a></div>`;
+    return `${versionHtml(room)}<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a></div>`;
   }
 
   function roomPanelHtml(room) {
@@ -2531,7 +2579,10 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     }
     el.disabled = true;
     try {
-      const room = await PollStore.roomAction(action, extra);
+      const room = await PollStore.roomAction(action, extra).catch((err) => {
+        if (err.code !== "no_departments" || !confirm(t("startNoDepts"))) throw err;
+        return PollStore.roomAction(action, { people_only: true });
+      });
       if (action === "kick") {
         el.disabled = false;
         return updateRoomPanel(room);
@@ -2823,13 +2874,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         }</p>
       </header>
 
-      <section class="dept-box" id="version-box">
-        <strong>${t("verTitle")}</strong>
-        <div class="versions">
-          ${[1, 2].map((v) => `<label><input type="radio" name="version" value="${v}" ${room.version === v ? "checked" : ""} ${room.state === "voting" ? "disabled" : ""}><span>${t("ver" + v)}</span></label>`).join("")}
-        </div>
-        <p class="muted">${t(room.state === "voting" ? "verLocked" : "verDesc")}</p>
-      </section>
+      <section class="dept-box" id="version-box">${versionHtml(room)}<p class="muted">${t("verDesc")}</p></section>
 
       <div class="reset-box">
         <div>
@@ -2857,16 +2902,6 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
-    document.getElementById("version-box").addEventListener("change", async (e) => {
-      let failed = "";
-      try {
-        await PollStore.roomAction("version", { version: Number(e.target.value) });
-      } catch (err) {
-        failed = err.code === "voting_open" ? t("verLocked") : err.message;
-      }
-      await renderAdmin(key);
-      if (failed) showFlash(failed, "error");
-    });
     initDepartments(document.getElementById("departments"), departments);
   }
 
