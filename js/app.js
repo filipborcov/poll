@@ -560,7 +560,11 @@
     const range = box.querySelector(".workload input");
     const btn = box.querySelector("button");
     const reset = box.querySelector(".dept-reset");
+    const token = data.token;
     const paint = () => {
+      // Without a token there is nothing to load until a file is chosen; after that the button applies the slider.
+      const nothing = token === false && !data.departments.length;
+      btn.disabled = nothing;
       reset.style.display = data.departments.length ? "" : "none";
       const noHours = data.departments.some((d) => d.hours == null);
       const min = noHours ? 0 : WORKLOAD[range.value];
@@ -576,7 +580,7 @@
             b: data.departments.length,
             at: new Date(data.at).toLocaleString(I18N.getLang()),
           }) + (noHours ? ". " + t("depNoHours") : min !== data.min ? ". " + t("depPending") : "")
-        : t("depNever");
+        : t("depNever") + (nothing ? " " + t("depFileFirst") : "");
     };
     range.addEventListener("input", paint);
 
