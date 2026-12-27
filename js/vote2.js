@@ -121,7 +121,6 @@
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}
         <div class="rate-foot">
           <span class="pill" id="rate-count"></span>
-          <span class="pill live" id="live-count"></span>
           <button type="button" class="btn primary" id="rate-submit">${t(n === 1 ? "next2" : "finish")}</button>
         </div>`;
 
@@ -130,12 +129,7 @@
         const all = rows();
         document.getElementById("rate-count").textContent = t("rated", { a: all.filter((x) => full(x) || x.skip).length, b: all.length });
       };
-      const live = (r) => {
-        const el = document.getElementById("live-count");
-        if (el) el.textContent = t("votedOf", { a: r.voted[team] || 0, b: r.total });
-      };
       count();
-      live(room);
 
       const setScore = (input) => {
         const d = of(draft.order[input.closest(".rate-row").dataset.i]);
@@ -189,7 +183,7 @@
         await route();
         window.scrollTo(0, 0);
       });
-      watchRoom(room, live, 3000);
+      watchRoom(room, null, 3000);
     }
 
     function showFlashTop(msg) {
