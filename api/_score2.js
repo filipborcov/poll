@@ -9,7 +9,8 @@
 // 2 when voter and person are in the same category, otherwise 1 (see vote.js). Without that login it is always 1.
 //
 // Results per person: s1 and s2 are averages by that weight, (10·2 + 4·1) / 3 = 8; s3 is the average score of the person's departments,
-// weighted by the person's hours there; total = s1 * s2 * s3. A missing score makes the total missing too.
+// weighted by the person's hours there; total = s1 * s2 * s3. A missing score is left out:
+// 8 and 8 without s3 give 64, a lone 9 stays 9. A real 0 is a score and makes the total 0.
 const PEOPLE_BALLOT = /^p2:\d{1,3}=(?:(?:10|\d)\/(?:10|\d)?|\/(?:10|\d))(?:,\d{1,3}=(?:(?:10|\d)\/(?:10|\d)?|\/(?:10|\d)))*$/;
 const DEPTS_BALLOT = /^d2:(?:[\w.!~*'()%-]+=(?:10|\d)(?:,[\w.!~*'()%-]+=(?:10|\d))*)?$/;
 
@@ -82,8 +83,8 @@ function results(people, departments, votes, ballots) {
     const counted = parts.get(p).filter((x) => x.score != null && x.hours > 0);
     const hours = counted.reduce((a, x) => a + x.hours, 0);
     const s3 = { score: hours ? counted.reduce((a, x) => a + x.score * x.hours, 0) / hours : null, parts: counted };
-    const all = [s1.score, s2.score, s3.score];
-    return { name: p.name, group: p.group, s1, s2, s3, total: all.includes(null) ? null : all[0] * all[1] * all[2] };
+    const have = [s1.score, s2.score, s3.score].filter((x) => x != null);
+    return { name: p.name, group: p.group, s1, s2, s3, total: have.length ? have.reduce((a, x) => a * x, 1) : null };
   });
   rows.sort((a, b) => (b.total ?? -1) - (a.total ?? -1) || a.name.localeCompare(b.name));
   return {
