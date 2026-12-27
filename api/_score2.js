@@ -5,7 +5,7 @@
 //            Either may be empty (not rated); a person nobody rated isn't on the ballot at all.
 //   depts2   "d2:" + "id=score" pairs, the department id is URI-encoded.
 //
-// With the ClickUp login a people2 ballot is stored as one row per rated person (splitPeople), each with a weight:
+// With the ClickUp login a people ballot (of either version) is stored as one row per rated person (splitPeople), each with a weight:
 // 2 when voter and person are in the same category, otherwise 1 (see vote.js). Without that login it is always 1.
 //
 // Results per person: s1 and s2 are averages by that weight, (10·2 + 4·1) / 3 = 8; s3 is the average score of the person's departments,
@@ -25,7 +25,7 @@ function deptIds(r) {
 }
 
 // "p2:3=7/8,5=/2" -> [{idx: 3, r: "p2:3=7/8"}, {idx: 5, r: "p2:5=/2"}]
-const splitPeople = (r) => [...pairs(r)].map(([idx, s]) => ({ idx: Number(idx), r: `p2:${idx}=${s}` }));
+const splitPeople = (r) => [...pairs(r)].map(([idx, s]) => ({ idx: Number(idx), r: `${r.slice(0, 3)}${idx}=${s}` }));
 
 function tally() {
   const m = new Map();

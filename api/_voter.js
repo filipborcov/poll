@@ -28,6 +28,10 @@ const passOf = (cu, round) =>
   crypto.createHmac("sha256", process.env.CLICKUP_CLIENT_SECRET).update(`pass:${round}:${cu}`).digest("base64url");
 const idOfPass = (pass) => PREFIX + crypto.createHash("sha256").update(pass).digest("hex");
 
+// participants.nick_key of someone from ClickUp. The control character keeps it apart from typed nicknames,
+// which can't contain one.
+const cuKey = (cu) => "\u0001" + PREFIX + cu;
+
 // The key of this visitor in participants and voted; "" = unknown.
 function voterId(req, device, login) {
   if (login === "clickup") {
@@ -38,4 +42,4 @@ function voterId(req, device, login) {
   return id.startsWith(PREFIX) ? "" : id;
 }
 
-module.exports = { PREFIX, COOKIE, configured, asLogin, loginMode, cookie, passOf, idOfPass, voterId };
+module.exports = { PREFIX, COOKIE, configured, asLogin, loginMode, cookie, passOf, idOfPass, cuKey, voterId };

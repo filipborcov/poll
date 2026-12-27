@@ -120,9 +120,11 @@
     return promise;
   }
 
+  let ballotCounts = null; // {team: ballots}, as counted by the server
   async function loadVotes(force) {
     try {
       const data = await fetchVotes(force);
+      ballotCounts = data.counts || null;
       return data.votes.map(expand);
     } catch (e) {
       console.warn("api load failed", e);
@@ -276,7 +278,7 @@
       .map((name) => ({ name, votes: cnt[name], score: cnt[name] ? sum[name] / cnt[name] : null }))
       .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.votes - a.votes || a.name.localeCompare(b.name));
     ranked.forEach((item, i) => (item.place = i + 1));
-    return { ranked, vote_count: voteCount, name: team.name, member_count: team.members.length };
+    return { ranked, vote_count: ballotCounts ? ballotCounts[teamId] || 0 : voteCount, name: team.name, member_count: team.members.length };
   }
 
   // Admin key comes from the admin page URL (#/admin?key=...), never from this file.
@@ -418,6 +420,7 @@
 
   async function totalBallots(allVotes) {
     const teams = window.POLL_CONFIG.TEAMS || {};
+    if (ballotCounts) return Object.keys(teams).reduce((a, id) => a + (ballotCounts[id] || 0), 0);
     return (allVotes || (await loadVotes())).filter((v) => v.team_id in teams).length;
   }
 

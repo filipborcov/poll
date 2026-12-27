@@ -51,7 +51,8 @@
 
     async function renderPeople(room) {
       await PollStore.loadPeople();
-      const people = cfg.PEOPLE2.map((p) => p.name);
+      // Signed in through ClickUp we know who this is: nobody rates themselves (the server refuses it too).
+      const people = cfg.PEOPLE2.map((p) => p.name).filter((name) => room.login !== "clickup" || name !== room.me.nick);
       const groupOf = Object.fromEntries(cfg.PEOPLE2.map((p) => [p.name, p.group]));
       const draft = readDraft("people2");
       // Shuffled once, so nobody gets an edge from their place in the list.

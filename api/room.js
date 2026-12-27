@@ -22,7 +22,7 @@
 // so a locked phone doesn't make M shrink.
 const { db, cors, body, fail, getMeta, POLLS, asVersion } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
-const { PREFIX, COOKIE, configured, asLogin, loginMode, voterId } = require("./_voter");
+const { PREFIX, COOKIE, configured, asLogin, loginMode, voterId, cuKey } = require("./_voter");
 const { listPeople } = require("./people");
 
 const NICK_MAX = 32;
@@ -214,7 +214,7 @@ module.exports = async function handler(req, res) {
         if (action === "start" && login === "clickup") {
           // The tags may have been loaded after someone came in: the weights need today's categories.
           for (const p of await listPeople(c)) {
-            stmts.push({ sql: "UPDATE participants SET grp = ? WHERE nick_key = ?", args: [p.group, "\u0001" + PREFIX + p.cu] });
+            stmts.push({ sql: "UPDATE participants SET grp = ? WHERE nick_key = ?", args: [p.group, cuKey(p.cu)] });
           }
         }
         if (action === "start" && asVersion(await getMeta(c, "poll_version")) === 2) {

@@ -20,10 +20,13 @@ module.exports = async function handler(req, res) {
     if (admin && !closed) {
       rows = (await c.execute("SELECT id, team, device, name, r, ts FROM votes WHERE team NOT IN ('people2', 'depts2') ORDER BY id")).rows;
     }
+    // Ballots per poll; with the ClickUp login one ballot is several rows of votes, so the rows can't be counted.
+    const counts = {};
+    for (const x of (await c.execute("SELECT team, COUNT(*) AS n FROM voted GROUP BY team")).rows) counts[x.team] = Number(x.n);
     const mine = device
       ? (await c.execute({ sql: "SELECT team FROM voted WHERE device = ?", args: [device] })).rows.map((x) => x.team)
       : [];
-    const count = Number((await c.execute("SELECT COUNT(*) AS n FROM voted")).rows[0].n);
+    const count = Object.values(counts).reduce((a, n) => a + n, 0);
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({
       votes: rows.map((v) => ({
@@ -36,6 +39,7 @@ module.exports = async function handler(req, res) {
       })),
       mine,
       count,
+      counts,
       reset_at: Number(await getMeta(c, "reset_at", 0)),
       login,
       closed,

@@ -10,7 +10,7 @@
 const crypto = require("crypto");
 const { db, getMeta } = require("./_db");
 const { listPeople } = require("./people");
-const { PREFIX, COOKIE, configured, loginMode, cookie, passOf, idOfPass } = require("./_voter");
+const { COOKIE, configured, loginMode, cookie, passOf, idOfPass, cuKey } = require("./_voter");
 
 const SITE = (process.env.POLL_SITE_URL || "https://poll-filip-borcov-team.vercel.app").replace(/\/$/, "");
 const REDIRECT = SITE + "/api/clickup";
@@ -90,11 +90,10 @@ module.exports = async function handler(req, res) {
     if ((await loginMode(c)) !== "clickup") return go(res, home(), [forget]);
     const pass = passOf(cu, await getMeta(c, "reset_at", "0"));
     const now = Date.now();
-    // The control character keeps the name apart from typed nicknames, which can't contain one.
     await c.execute({
       sql: `INSERT INTO participants (device, nick, nick_key, grp, joined_at, last_seen) VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(device) DO UPDATE SET nick = excluded.nick, nick_key = excluded.nick_key, grp = excluded.grp, last_seen = excluded.last_seen`,
-      args: [idOfPass(pass), person.name, "\u0001" + PREFIX + cu, person.group, now, now],
+      args: [idOfPass(pass), person.name, cuKey(cu), person.group, now, now],
     });
     return go(res, home(), [forget, setCookie(COOKIE, pass, 30 * 24 * 3600)]);
   } catch (e) {

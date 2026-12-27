@@ -544,10 +544,12 @@
       location.hash = "#/";
       return;
     }
+    // Signed in through ClickUp we know who this is: nobody rates themselves (the server refuses it too).
+    const members = team.members.filter((m) => room.login !== "clickup" || m !== room.me.nick);
     document.title = team.name + " — " + cfg.TITLE;
     document.body.classList.add("vote-mode");
     // Shuffle the starting order so nobody gets an edge from position in the "no idea" tray.
-    const order = team.members.slice();
+    const order = members.slice();
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
@@ -574,13 +576,13 @@
         </div>
       </div>
       <div class="actions sticky-actions">
-        <span class="pill" id="rank-count">${t("rated", { a: 0, b: team.members.length })}</span>
+        <span class="pill" id="rank-count">${t("rated", { a: 0, b: members.length })}</span>
         <span class="pill live" id="live-count">${t("votedOf", { a: room.voted[teamId] || 0, b: room.total })}</span>
         <button type="button" class="btn primary" id="submit-btn">${t("submit")}</button>
       </div>`;
 
     const boardApi = initBoard(document.getElementById("board"), () => {
-      document.getElementById("rank-count").textContent = t("rated", { a: boardApi.scores().length, b: team.members.length });
+      document.getElementById("rank-count").textContent = t("rated", { a: boardApi.scores().length, b: members.length });
     });
 
     if (pendingRestore && pendingRestore.teamId === teamId) boardApi.restore(pendingRestore.cards);
@@ -596,7 +598,7 @@
     const btn = document.getElementById("submit-btn");
     btn.addEventListener("click", async () => {
       const scored = boardApi.scores();
-      const expected = new Set(team.members);
+      const expected = new Set(members);
       if (!scored.length || scored.some((x) => !expected.has(x.name))) {
         showFlash(t("needOne"), "error");
         return;

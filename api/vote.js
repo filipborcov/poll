@@ -3,12 +3,12 @@
 // The ballot itself has nothing that leads back to the voter: a random id, a random place in the table instead of
 // the order of arrival, the day instead of the time (the time could be matched with the request log), and no category.
 // With the ClickUp login a score within the voter's own category counts double. That weight would give the category
-// away, so a people2 ballot is cut up: every rated person is stored as a separate row with its own weight, and
-// nothing says which rows came from one voter.
+// away, and so would the one person missing from the ballot, because nobody may rate themselves. So a ballot about
+// people is cut up: every rated person is stored as a separate row, and nothing says which rows came from one voter.
 const crypto = require("crypto");
 const { db, cors, body, fail, POLLS, asVersion } = require("./_db");
 const { PEOPLE_BALLOT, DEPTS_BALLOT, deptIds, splitPeople } = require("./_score2");
-const { loginMode, voterId } = require("./_voter");
+const { loginMode, voterId, cuKey } = require("./_voter");
 const { listPeople } = require("./people");
 
 const DAY = 24 * 3600 * 1000;
@@ -32,7 +32,7 @@ module.exports = async function handler(req, res) {
     const device = voterId(req, b.device, login);
     if (!device) return res.status(login === "clickup" ? 403 : 400).json({ error: login === "clickup" ? "not_joined" : "need device" });
     const [joined, st, ver, round] = await c.batch(
-      [{ sql: "SELECT grp FROM participants WHERE device = ?", args: [device] }, "SELECT v FROM meta WHERE k = 'room_state'",
+      [{ sql: "SELECT grp, nick_key FROM participants WHERE device = ?", args: [device] }, "SELECT v FROM meta WHERE k = 'room_state'",
         "SELECT v FROM meta WHERE k = 'poll_version'", "SELECT v FROM meta WHERE k = 'round2'"],
       "read"
     );
@@ -49,9 +49,14 @@ module.exports = async function handler(req, res) {
       if (!ids || !ids.every((id) => open.has(id))) return res.status(400).json({ error: "bad ranking" });
     }
     let rows = [{ r, w: 1 }];
-    if (team === "people2" && login === "clickup") {
-      const groups = new Map((await listPeople(c)).map((p) => [p.idx, p.group]));
-      rows = splitPeople(r).map((x) => ({ r: x.r, w: groups.get(x.idx) === joined.rows[0].grp ? 2 : 1 }));
+    if (team !== "depts2" && login === "clickup") {
+      const { grp, nick_key: key } = joined.rows[0];
+      const people = new Map((await listPeople(c)).map((p) => [p.idx, p]));
+      rows = splitPeople(r).map((x) => ({ ...x, person: people.get(x.idx) }));
+      if (rows.some((x) => x.person && key === cuKey(x.person.cu))) {
+        return res.status(400).json({ error: "self", message: "You can't rate yourself" });
+      }
+      rows = rows.map((x) => ({ r: x.r, w: team === "people2" && x.person && x.person.group === grp ? 2 : 1 }));
     }
     try {
       // One transaction: if this device already voted here, the first insert fails and nothing is saved.
