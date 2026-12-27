@@ -267,6 +267,14 @@
     // ---------- Results ----------
     const num = (v, digits) => (v == null ? "—" : v.toLocaleString(I18N.getLang(), { maximumFractionDigits: digits }));
 
+    // Who works in the department and how many hours, as in Teamsite Pro. The name shows on hover.
+    const teamHtml = (people) =>
+      people.length
+        ? `<ul class="r-team">${people
+            .map((x) => `<li title="${esc(x.name)}" aria-label="${esc(x.name)}">${avatar(x.name)}${x.hours == null ? "" : `<b>${t("depHours", { n: num(x.hours, 2) })}</b>`}</li>`)
+            .join("")}</ul>`
+        : "";
+
     function resultsHtml(res) {
       const cell = (s) => `<td>${num(s.score, 2)}<small>${I18N.votes(s.votes)}</small></td>`;
       const parts = (s3) => s3.parts.map((x) => `<small>${esc(x.name)}: ${num(x.score, 2)} · ${t("depHours", { n: num(x.hours, 2) })}</small>`).join("");
@@ -301,7 +309,7 @@
                   .map(
                     (d, i) => `<li class="result-row"><span class="r-place">${i + 1}</span><span class="r-name">${esc(d.name)}</span>
                     <span class="r-pts"><strong>${num(d.score, 2)}</strong> <small>· ${I18N.votes(d.votes)}</small></span>
-                    <div class="r-bar-wrap"><div class="r-bar" style="width:${(d.score || 0) * 10}%"></div></div></li>`
+                    <div class="r-bar-wrap"><div class="r-bar" style="width:${(d.score || 0) * 10}%"></div></div>${teamHtml(d.people)}</li>`
                   )
                   .join("")}</ol>`
               : `<p class="empty">${t("noVotesYet")}</p>`
