@@ -824,7 +824,7 @@ button, input, select, textarea { font-family: inherit; }
 .rate-foot { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0; background: var(--bg); }
 .rate-foot .btn { width: auto; padding: .8rem 1.5rem; }
 
-/* On a computer a person is one line, at least 30px high and higher on a tall screen. */
+/* On a computer a person is one line, at least 34px high and higher on a tall screen. */
 @media (min-width: 641px) {
   .page:has(.rate-1) { max-width: 1120px; padding-top: 10px; padding-bottom: 0; }
   .page:has(.rate-1) .stages { margin: 0 190px 6px 0; }
@@ -832,7 +832,7 @@ button, input, select, textarea { font-family: inherit; }
   .page:has(.rate-1) .stages b { width: 24px; height: 24px; font-size: .85rem; }
   .page:has(.rate-1) .stages small { display: inline; margin-right: 8px; }
   .page:has(.rate-1) .rate-hint { margin-bottom: 6px; font-size: .88rem; }
-  .rate-1 { --line: clamp(30px, calc(1.5 * (100vh - 201px) / var(--rows)), 40px); }
+  .rate-1 { --line: clamp(34px, calc(1.5 * (100vh - 201px) / var(--rows)), 40px); }
   .rate-1 .rate-head, .rate-1 .rate-row { grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr) 130px; gap: 6px 14px; padding: 0 14px; }
   .rate-1 .rate-head { padding: 5px 14px; font-size: .88rem; line-height: 1.25; }
   .rate-1 .rate-head small { font-size: .75rem; line-height: 1.2; }
@@ -2256,7 +2256,6 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}
         <div class="rate-foot">
           <span class="pill" id="rate-count"></span>
-          <span class="pill live" id="live-count"></span>
           <button type="button" class="btn primary" id="rate-submit">${t(n === 1 ? "next2" : "finish")}</button>
         </div>`;
 
@@ -2265,12 +2264,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         const all = rows();
         document.getElementById("rate-count").textContent = t("rated", { a: all.filter((x) => full(x) || x.skip).length, b: all.length });
       };
-      const live = (r) => {
-        const el = document.getElementById("live-count");
-        if (el) el.textContent = t("votedOf", { a: r.voted[team] || 0, b: r.total });
-      };
       count();
-      live(room);
 
       const setScore = (input) => {
         const d = of(draft.order[input.closest(".rate-row").dataset.i]);
@@ -2324,7 +2318,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         await route();
         window.scrollTo(0, 0);
       });
-      watchRoom(room, live, 3000);
+      watchRoom(room, null, 3000);
     }
 
     function showFlashTop(msg) {

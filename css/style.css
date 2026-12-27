@@ -813,7 +813,7 @@ button, input, select, textarea { font-family: inherit; }
 .rate-foot { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0; background: var(--bg); }
 .rate-foot .btn { width: auto; padding: .8rem 1.5rem; }
 
-/* On a computer a person is one line, at least 30px high and higher on a tall screen. */
+/* On a computer a person is one line, at least 34px high and higher on a tall screen. */
 @media (min-width: 641px) {
   .page:has(.rate-1) { max-width: 1120px; padding-top: 10px; padding-bottom: 0; }
   .page:has(.rate-1) .stages { margin: 0 190px 6px 0; }
@@ -821,7 +821,7 @@ button, input, select, textarea { font-family: inherit; }
   .page:has(.rate-1) .stages b { width: 24px; height: 24px; font-size: .85rem; }
   .page:has(.rate-1) .stages small { display: inline; margin-right: 8px; }
   .page:has(.rate-1) .rate-hint { margin-bottom: 6px; font-size: .88rem; }
-  .rate-1 { --line: clamp(30px, calc(1.5 * (100vh - 201px) / var(--rows)), 40px); }
+  .rate-1 { --line: clamp(34px, calc(1.5 * (100vh - 201px) / var(--rows)), 40px); }
   .rate-1 .rate-head, .rate-1 .rate-row { grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr) 130px; gap: 6px 14px; padding: 0 14px; }
   .rate-1 .rate-head { padding: 5px 14px; font-size: .88rem; line-height: 1.25; }
   .rate-1 .rate-head small { font-size: .75rem; line-height: 1.2; }
