@@ -858,6 +858,7 @@
       <header class="hero">
         <a class="back" href="#/">${t("home")}</a>
         <h1>${t("results")}</h1>
+        ${room.state === "voting" ? `<p style="margin:.5rem 0"><button type="button" class="btn primary" id="btn-stop">${t("stopBtn")}</button></p>` : ""}
         <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t("toRoom")}</a> ${participantLink()}</p>
         <p class="subtitle">${t("adminOnly")}</p>
         ${room.version === 2 ? "" : `<p class="subtitle">${t("ballotsLine", { n: total })}</p>`}
