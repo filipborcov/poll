@@ -111,22 +111,36 @@
     liveGen++;
     clearTimeout(liveTimer);
   }
+  // A tab in the background still checks in every 20 s, so the room keeps showing it
+  // (the server drops people it hasn't heard from for a minute). Coming back checks at once.
+  const HIDDEN_MS = 20000;
+  let liveNow = null;
   function live(fn, ms) {
     stopLive();
     const gen = liveGen;
+    let last = 0;
+    let busy = false;
     const tick = async () => {
-      if (gen !== liveGen) return;
-      if (!document.hidden) {
+      if (gen !== liveGen || busy) return;
+      busy = true;
+      clearTimeout(liveTimer);
+      if (!document.hidden || Date.now() - last >= HIDDEN_MS) {
+        last = Date.now();
         try {
           await fn();
         } catch (e) {
           console.warn("room poll", e);
         }
       }
+      busy = false;
       if (gen === liveGen) liveTimer = setTimeout(tick, ms);
     };
+    liveNow = tick;
     liveTimer = setTimeout(tick, ms);
   }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && liveNow) liveNow();
+  });
 
   const modeOf = (room) => (!room.me ? "join" : room.state);
 
