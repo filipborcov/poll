@@ -3,6 +3,7 @@
 // POST /api/departments {min} -> fetches them again from Teamsite Pro, saves them, and answers the same.
 //   With {members, teams} in the body these are used instead (the admin pasted the org chart by hand, see
 //   parseOrgChart in js/storage.js); people tagged part-time are then saved too, for api/people.js.
+//   With {clear: true} the saved departments are removed; an open vote, its results and people stay as they are.
 //   min = the workload picked on the slider: the departments in use are those with hours >= min (0 = all).
 //   All departments are saved, so the slider can also be moved back.
 //
@@ -106,18 +107,19 @@ module.exports = async function handler(req, res) {
       return res.status(200).json(JSON.parse(await getMeta(c, "departments", '{"departments":[],"min":0,"at":0}')));
     }
     const b = body(req);
-    const pasted = b.members || b.teams ? checked(b) : null;
+    const min = Math.max(0, Number(b.min) || 0);
+    const pasted = !b.clear && (b.members || b.teams) ? checked(b) : null;
     const partTime = pasted && partTimeOf(pasted.members);
     if (pasted) {
       // Teamsite Pro itself leaves out people who left ClickUp; the pasted chart still has them.
       const here = new Set((await listPeople(c)).filter((p) => !p.gone).map((p) => String(p.cu)));
       pasted.members = pasted.members.filter((m) => !/^\d+$/.test(String(m.id)) || here.has(String(m.id)));
     }
-    const min = Math.max(0, Number(b.min) || 0);
     const before = JSON.parse(await getMeta(c, "departments", "null"));
     // Without a token the pasted departments stay, and the button only applies the slider.
-    const saved =
-      !pasted && !process.env.TEAMSITE_API_TOKEN && before && before.departments.length
+    const saved = b.clear
+      ? { departments: [], min, at: 0 }
+      : !pasted && !process.env.TEAMSITE_API_TOKEN && before && before.departments.length
         ? { ...before, min }
         : build(pasted || (await fetchOrgChart()), min);
     const put = (k, v) => ({

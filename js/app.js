@@ -543,6 +543,7 @@
           <input type="range" min="0" max="${WORKLOAD.length - 1}" step="1" value="${step}">
           <output></output></label>
         <button type="button" class="btn primary">${t("depBtn")}</button>
+        <button type="button" class="btn secondary dept-reset">${t("depReset")}</button>
       </div>
       <details class="dept-paste" ${data.at ? "" : "open"}>
         <summary>${t("pasteTitle")}</summary>
@@ -558,7 +559,9 @@
       <div class="dept-list"></div>`;
     const range = box.querySelector(".workload input");
     const btn = box.querySelector("button");
+    const reset = box.querySelector(".dept-reset");
     const paint = () => {
+      reset.style.display = data.departments.length ? "" : "none";
       const noHours = data.departments.some((d) => d.hours == null);
       const min = noHours ? 0 : WORKLOAD[range.value];
       range.disabled = noHours;
@@ -617,6 +620,18 @@
       }
       btn.disabled = false;
       btn.textContent = t("depBtn");
+    });
+    reset.addEventListener("click", async () => {
+      if (!confirm(t("depResetConfirm"))) return;
+      reset.disabled = true;
+      try {
+        await PollStore.departments(WORKLOAD[range.value], { clear: true });
+        pushFlash(t("depResetDone"), "success");
+        await route();
+      } catch (e) {
+        reset.disabled = false;
+        showFlash(t("depErr", { e: esc(e.message) }), "error");
+      }
     });
     paint();
   }

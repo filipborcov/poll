@@ -397,7 +397,7 @@
   }
 
   // Departments from Teamsite Pro: the saved ones, or, with a workload given, loaded again and saved with it.
-  // chart = the result of parseOrgChart, saved instead of asking Teamsite Pro.
+  // chart = the result of parseOrgChart, saved instead of asking Teamsite Pro, or {clear: true} to remove them.
   async function departments(min, chart) {
     const { res, data } = await api("/api/departments", {
       cache: "no-store",

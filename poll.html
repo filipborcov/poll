@@ -987,6 +987,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       depErr_not_configured: "Teamsite Pro is not connected yet: its token is not set in Vercel.",
       depNoHours: "Teamsite Pro does not send hours yet, so the slider is off.",
       depPending: "Press “Load departments” to apply.",
+      depReset: "Clear",
+      depResetConfirm: "Remove the loaded departments? Votes and people's categories stay. You can load the departments again.",
+      depResetDone: "Departments removed.",
       pasteTitle: "Load without a key",
       pasteOpen: "Open the Teamsite Pro data",
       pasteSignIn: "(if it asks you to sign in, sign in and click here again)",
@@ -1098,6 +1101,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       depErr_not_configured: "Teamsite Pro dar neprijungtas: Vercel nenurodytas jo raktas.",
       depNoHours: "Teamsite Pro dar nesiunčia valandų, todėl slankiklis išjungtas.",
       depPending: "Paspauskite „Įkelti skyrius“, kad pritaikytumėte.",
+      depReset: "Išvalyti",
+      depResetConfirm: "Pašalinti įkeltus skyrius? Balsai ir žmonių kategorijos liks. Skyrius galėsite įkelti iš naujo.",
+      depResetDone: "Skyriai pašalinti.",
       pasteTitle: "Įkelti be rakto",
       pasteOpen: "Atidaryti Teamsite Pro duomenis",
       pasteSignIn: "(jei paprašys prisijungti, prisijunkite ir spustelėkite čia dar kartą)",
@@ -1206,6 +1212,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       depErr_not_configured: "Teamsite Pro ещё не подключён: в Vercel не задан его токен.",
       depNoHours: "Teamsite Pro пока не отдаёт часы, поэтому ползунок выключен.",
       depPending: "Нажмите «Подгрузить отделы», чтобы применить.",
+      depReset: "Сбросить",
+      depResetConfirm: "Убрать загруженные отделы? Голоса и категории людей останутся. Отделы можно загрузить заново.",
+      depResetDone: "Отделы убраны.",
       pasteTitle: "Загрузить без ключа",
       pasteOpen: "Открой данные Teamsite Pro",
       pasteSignIn: "(если попросит войти, войди и нажми сюда ещё раз)",
@@ -1314,6 +1323,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       depErr_not_configured: "Teamsite Pro әлі қосылмаған: Vercel-де оның токені көрсетілмеген.",
       depNoHours: "Teamsite Pro әзірге сағаттарды жібермейді, сондықтан жүгірткі өшірулі.",
       depPending: "Қолдану үшін «Бөлімдерді жүктеу» түймесін басыңыз.",
+      depReset: "Тазалау",
+      depResetConfirm: "Жүктелген бөлімдерді алып тастау керек пе? Дауыстар мен адамдардың санаттары қалады. Бөлімдерді қайта жүктеуге болады.",
+      depResetDone: "Бөлімдер алып тасталды.",
       pasteTitle: "Кілтсіз жүктеу",
       pasteOpen: "Teamsite Pro деректерін ашыңыз",
       pasteSignIn: "(кіруді сұраса, кіріп, осында қайта басыңыз)",
@@ -1822,7 +1834,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   }
 
   // Departments from Teamsite Pro: the saved ones, or, with a workload given, loaded again and saved with it.
-  // chart = the result of parseOrgChart, saved instead of asking Teamsite Pro.
+  // chart = the result of parseOrgChart, saved instead of asking Teamsite Pro, or {clear: true} to remove them.
   async function departments(min, chart) {
     const { res, data } = await api("/api/departments", {
       cache: "no-store",
@@ -2914,6 +2926,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
           <input type="range" min="0" max="${WORKLOAD.length - 1}" step="1" value="${step}">
           <output></output></label>
         <button type="button" class="btn primary">${t("depBtn")}</button>
+        <button type="button" class="btn secondary dept-reset">${t("depReset")}</button>
       </div>
       <details class="dept-paste" ${data.at ? "" : "open"}>
         <summary>${t("pasteTitle")}</summary>
@@ -2929,7 +2942,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       <div class="dept-list"></div>`;
     const range = box.querySelector(".workload input");
     const btn = box.querySelector("button");
+    const reset = box.querySelector(".dept-reset");
     const paint = () => {
+      reset.style.display = data.departments.length ? "" : "none";
       const noHours = data.departments.some((d) => d.hours == null);
       const min = noHours ? 0 : WORKLOAD[range.value];
       range.disabled = noHours;
@@ -2988,6 +3003,18 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       }
       btn.disabled = false;
       btn.textContent = t("depBtn");
+    });
+    reset.addEventListener("click", async () => {
+      if (!confirm(t("depResetConfirm"))) return;
+      reset.disabled = true;
+      try {
+        await PollStore.departments(WORKLOAD[range.value], { clear: true });
+        pushFlash(t("depResetDone"), "success");
+        await route();
+      } catch (e) {
+        reset.disabled = false;
+        showFlash(t("depErr", { e: esc(e.message) }), "error");
+      }
     });
     paint();
   }
