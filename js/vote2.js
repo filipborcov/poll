@@ -3,6 +3,7 @@
   // A slider that hasn't been touched is "not rated"; it is never counted as a number.
   const DRAFT = "poll_v2_draft_";
   const STAGES = ["people2", "depts2"];
+  const GROUPS = ["m", "t", "p"]; // managers, technical, part-time
 
   window.initVote2 = function ({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml }) {
     const t = I18N.t;
@@ -46,7 +47,8 @@
 
     async function renderPeople(room) {
       await PollStore.loadPeople();
-      const people = cfg.TEAMS.speed.members;
+      const people = cfg.PEOPLE2.map((p) => p.name);
+      const groupOf = Object.fromEntries(cfg.PEOPLE2.map((p) => [p.name, p.group]));
       const draft = readDraft("people2");
       // Shuffled once, so nobody gets an edge from their place in the list.
       const fresh = people.filter((p) => !draft.order.includes(p));
@@ -55,12 +57,14 @@
         [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
       }
       draft.order = draft.order.filter((p) => people.includes(p)).concat(fresh);
+      draft.order = GROUPS.flatMap((g) => draft.order.filter((p) => groupOf[p] === g));
       saveDraft("people2", draft);
       renderStage(room, 1, {
         draft,
         fields: ["a", "b"],
         head: `<div class="rate-head" aria-hidden="true"><span>${t("person")}</span>
           ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}</div>`,
+        group: (name) => groupOf[name],
         row: (name, d) => `
           <div class="rate-who">${avatar(name)}<strong>${esc(name)}</strong></div>
           ${slider("a", t("s1"), d.a)}${slider("b", t("s2"), d.b)}
@@ -89,11 +93,17 @@
       });
     }
 
-    function renderStage(room, n, { draft, fields, head, row, send }) {
+    function renderStage(room, n, { draft, fields, head, row, send, group }) {
       const team = STAGES[n - 1];
       const of = (key) => draft.rows[key] || (draft.rows[key] = {});
       // What counts: nothing for a person marked "don't know".
       const rows = () => draft.order.map((key) => ({ key, ...(of(key).skip ? { skip: true } : of(key)) }));
+      // A heading before the first person of each category.
+      const heading = (i) => {
+        const g = group && group(draft.order[i]);
+        if (!g || (i && group(draft.order[i - 1]) === g)) return "";
+        return `<h2 class="rate-group">${t("group_" + g)}<span>${draft.order.filter((k) => group(k) === g).length}</span></h2>`;
+      };
       const full = (x) => fields.every((f) => x[f] != null);
 
       document.title = t("stage" + n) + " — " + cfg.TITLE;
@@ -102,7 +112,7 @@
         ${stepper(n)}
         <p class="subtitle rate-hint">${t(n === 1 ? "p2Hint" : "d2Hint")}</p>
         <div class="rate rate-${n}">${head}
-          ${draft.order.map((key, i) => `<div class="rate-row ${of(key).skip ? "skipped" : ""}" data-i="${i}">${row(key, of(key))}</div>`).join("")}
+          ${draft.order.map((key, i) => `${heading(i)}<div class="rate-row ${of(key).skip ? "skipped" : ""}" data-i="${i}">${row(key, of(key))}</div>`).join("")}
         </div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}
         <div class="rate-foot">
@@ -230,7 +240,7 @@
               .map(
                 (p, i) => `<tr class="${i < 3 && p.total != null ? "top top" + (i + 1) : ""}">
                 <td class="pl">${i + 1}</td>
-                <td class="l"><span class="who">${avatar(p.name)}${esc(p.name)}</span></td>
+                <td class="l"><span class="who">${avatar(p.name)}<span>${esc(p.name)}<small>${t("group_" + p.group)}</small></span></span></td>
                 ${cell(p.s1)}${cell(p.s2)}<td>${num(p.s3.score, 2)}${parts(p.s3)}</td>
                 <td class="tot">${num(p.total, 1)}</td></tr>`
               )
@@ -254,6 +264,41 @@
         </section>`;
     }
 
-    return { renderVoting, resultsHtml, clearDrafts };
+    // ---------- Categories (admin) ----------
+    function initGroups(box) {
+      const paint = () => {
+        const n = (g) => cfg.PEOPLE2.filter((p) => p.group === g).length;
+        box.querySelector("[data-counts]").textContent = GROUPS.map((g) => `${t("group_" + g)}: ${n(g)}`).join(" · ");
+      };
+      const list = cfg.PEOPLE2.slice().sort((a, b) => a.name.localeCompare(b.name));
+      box.innerHTML = `
+        <strong>${t("groupsTitle")}</strong>
+        <p class="muted">${t("groupsDesc")}</p>
+        <p class="group-counts" data-counts></p>
+        <div class="group-list">${list
+          .map(
+            (p) => `<label><span class="who">${avatar(p.name)}<span>${esc(p.name)}</span></span>
+              <select data-idx="${p.idx}">${GROUPS.map((g) => `<option value="${g}" ${p.group === g ? "selected" : ""}>${t("group_" + g)}</option>`).join("")}</select></label>`
+          )
+          .join("")}</div>`;
+      box.addEventListener("change", async (e) => {
+        const p = cfg.PEOPLE2.find((x) => x.idx === Number(e.target.dataset.idx));
+        if (!p) return;
+        const group = e.target.value;
+        e.target.disabled = true;
+        try {
+          await PollStore.setGroup(p.idx, group);
+          p.group = group;
+          paint();
+        } catch (err) {
+          e.target.value = p.group;
+          showFlashTop(t("saveFailed") + ": " + esc(err.message));
+        }
+        e.target.disabled = false;
+      });
+      paint();
+    }
+
+    return { renderVoting, resultsHtml, clearDrafts, initGroups };
   };
 })();

@@ -1,5 +1,5 @@
 // Waiting room.
-// GET  /api/room?device=...  -> {state, version, participants: [{nick, me}], me, total, voted: {team: n}, done_all, admin}
+// GET  /api/room?device=...  -> {state, version, round, participants: [{nick, me}], me, total, voted: {team: n}, done_all, admin}
 // POST /api/room {action, ...}:
 //   join  {device, nick, agree: true}  enter the room (or change your nickname)
 //   leave {device}                     leave the room
@@ -78,6 +78,7 @@ async function roomState(c, device, admin) {
   return {
     state,
     version,
+    round: startedAt, // changes with every start, so open pages notice a quick stop and restart
     participants,
     me,
     total,

@@ -758,6 +758,13 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 /* Version 2: version picker, stages, 0-10 sliders */
+.rate-group { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 1.1rem; background: var(--bg2); border-bottom: 1px solid var(--border); }
+.rate-group span { font-size: .85rem; color: var(--muted); font-weight: 400; }
+.group-counts { margin: 8px 0 12px; font-weight: 600; }
+.group-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 6px 24px; }
+.group-list label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.group-list select { font-size: .95rem; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
+@media (max-width: 640px) { .group-list { grid-template-columns: minmax(0, 1fr); } }
 .admin-only { flex: 1 1 100%; text-align: center; font-size: .9rem; margin-top: 10px; }
 .hero .btn.secondary { display: inline-block; text-decoration: none; margin: 0 2px 6px; }
 .room-admin-wrap .version-box, #room-admin .version-box { flex: 1 1 100%; margin-top: 16px; }
@@ -892,11 +899,15 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     SUBTITLE: "",
     TEAMS,
     ROSTER: [], // everyone, in ballot order, including people who left
+    PEOPLE2: [], // version 2: [{name, group, idx}], part-time people included
     AVATARS: {}, // name -> photo; without one (or if it fails to load) initials are shown
-    // people: [{name, photo?, left?}] in ballot order.
+    // people: [{name, photo?, left?, gone?, group?}] in ballot order, see api/people.js.
     setPeople(people) {
       cfg.ROSTER = people.map((p) => p.name);
       cfg.AVATARS = Object.fromEntries(people.filter((p) => p.photo).map((p) => [p.name, p.photo]));
+      cfg.PEOPLE2 = people
+        .map((p, idx) => ({ name: p.name, group: p.group || "t", idx, gone: p.gone === undefined ? !!p.left : p.gone }))
+        .filter((p) => !p.gone);
       const members = people.filter((p) => !p.left).map((p) => p.name);
       for (const id in TEAMS) TEAMS[id].members = members;
     },
@@ -1010,6 +1021,11 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       wait2Desc: "Department voting will open a bit later. Keep this page open.",
       asParticipant: "Open as a participant",
       adminOnly: "Only you, the admin, see these buttons and the results.",
+      groupsTitle: "People categories",
+      groupsDesc: "Used in version 2. A change is saved at once. Part-time people are not shown in version 1.",
+      group_m: "Managers",
+      group_t: "Technical department",
+      group_p: "Part-time",
       polls: {
         speed: ["Speed at work", "Periodic updates, reaction to posts, fast answers to your questions, etc."],
         comm: ["Communication", "Nice, friendly, help as much as you ask, always ready for help."],
@@ -1107,6 +1123,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       wait2Desc: "Balsavimas už skyrius prasidės kiek vėliau. Neuždarykite šio puslapio.",
       asParticipant: "Atidaryti kaip dalyvis",
       adminOnly: "Šiuos mygtukus ir rezultatus matote tik jūs, administratorius.",
+      groupsTitle: "Žmonių kategorijos",
+      groupsDesc: "Naudojamos 2 versijoje. Pakeitimas išsaugomas iš karto. Part-time žmonės 1 versijoje nerodomi.",
       polls: {
         speed: ["Darbo greitis", "Reguliarūs atnaujinimai, reakcija į įrašus, greiti atsakymai į jūsų klausimus ir pan."],
         comm: ["Bendravimas", "Malonus, draugiškas, padeda tiek, kiek paprašai, visada pasiruošęs padėti."],
@@ -1204,6 +1222,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       wait2Desc: "Голосование за отделы откроется чуть позже. Не закрывайте эту страницу.",
       asParticipant: "Открыть как участник",
       adminOnly: "Эти кнопки и результаты видите только вы, администратор.",
+      groupsTitle: "Категории людей",
+      groupsDesc: "Для версии 2. Изменение сохраняется сразу. В версии 1 люди part-time не показываются.",
       polls: {
         speed: ["Скорость в работе", "Регулярные апдейты, реакция на сообщения, быстрые ответы на ваши вопросы и т.д."],
         comm: ["Коммуникация", "Приятный, дружелюбный, помогает столько, сколько попросишь, всегда готов помочь."],
@@ -1301,6 +1321,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       wait2Desc: "Бөлімдер үшін дауыс беру сәл кейінірек ашылады. Бұл бетті жаппаңыз.",
       asParticipant: "Қатысушы ретінде ашу",
       adminOnly: "Бұл түймелер мен нәтижелерді тек сіз, әкімші, көресіз.",
+      groupsTitle: "Адамдар санаттары",
+      groupsDesc: "2-нұсқада қолданылады. Өзгеріс бірден сақталады. Part-time адамдар 1-нұсқада көрсетілмейді.",
       polls: {
         speed: ["Жұмыс жылдамдығы", "Тұрақты жаңартулар, хабарламаларға жауап беру, сұрақтарыңызға жылдам жауаптар және т.б."],
         comm: ["Қарым-қатынас", "Сыпайы, мейірімді, сұрағаныңызша көмектеседі, әрқашан көмектесуге дайын."],
@@ -1446,6 +1468,16 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     } catch (e) {
       console.warn("people load failed", e);
     }
+  }
+
+  // Admin: a person's category in version 2 ("m", "t" or "p"); idx = position in the roster.
+  async function setGroup(idx, group) {
+    const { res, data } = await api("/api/people", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, adminHeaders()),
+      body: JSON.stringify({ idx, group }),
+    });
+    if (!res.ok) throw new Error((data && data.error) || "api " + res.status);
   }
 
   // One shared /api/votes request per moment: the home page needs both the
@@ -1735,7 +1767,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   }
 
   window.PollStore = {
-    loadPeople, room, roomAction, getAdminKey: () => adminKey,
+    loadPeople, setGroup, room, roomAction, getAdminKey: () => adminKey,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
@@ -1948,6 +1980,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   // A slider that hasn't been touched is "not rated"; it is never counted as a number.
   const DRAFT = "poll_v2_draft_";
   const STAGES = ["people2", "depts2"];
+  const GROUPS = ["m", "t", "p"]; // managers, technical, part-time
 
   window.initVote2 = function ({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml }) {
     const t = I18N.t;
@@ -1991,7 +2024,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
     async function renderPeople(room) {
       await PollStore.loadPeople();
-      const people = cfg.TEAMS.speed.members;
+      const people = cfg.PEOPLE2.map((p) => p.name);
+      const groupOf = Object.fromEntries(cfg.PEOPLE2.map((p) => [p.name, p.group]));
       const draft = readDraft("people2");
       // Shuffled once, so nobody gets an edge from their place in the list.
       const fresh = people.filter((p) => !draft.order.includes(p));
@@ -2000,12 +2034,14 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
       }
       draft.order = draft.order.filter((p) => people.includes(p)).concat(fresh);
+      draft.order = GROUPS.flatMap((g) => draft.order.filter((p) => groupOf[p] === g));
       saveDraft("people2", draft);
       renderStage(room, 1, {
         draft,
         fields: ["a", "b"],
         head: `<div class="rate-head" aria-hidden="true"><span>${t("person")}</span>
           ${[1, 2].map((n) => `<span><b>${t("s" + n)}</b><small>${t("s" + n + "Desc")}</small></span>`).join("")}</div>`,
+        group: (name) => groupOf[name],
         row: (name, d) => `
           <div class="rate-who">${avatar(name)}<strong>${esc(name)}</strong></div>
           ${slider("a", t("s1"), d.a)}${slider("b", t("s2"), d.b)}
@@ -2034,11 +2070,17 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       });
     }
 
-    function renderStage(room, n, { draft, fields, head, row, send }) {
+    function renderStage(room, n, { draft, fields, head, row, send, group }) {
       const team = STAGES[n - 1];
       const of = (key) => draft.rows[key] || (draft.rows[key] = {});
       // What counts: nothing for a person marked "don't know".
       const rows = () => draft.order.map((key) => ({ key, ...(of(key).skip ? { skip: true } : of(key)) }));
+      // A heading before the first person of each category.
+      const heading = (i) => {
+        const g = group && group(draft.order[i]);
+        if (!g || (i && group(draft.order[i - 1]) === g)) return "";
+        return `<h2 class="rate-group">${t("group_" + g)}<span>${draft.order.filter((k) => group(k) === g).length}</span></h2>`;
+      };
       const full = (x) => fields.every((f) => x[f] != null);
 
       document.title = t("stage" + n) + " — " + cfg.TITLE;
@@ -2047,7 +2089,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         ${stepper(n)}
         <p class="subtitle rate-hint">${t(n === 1 ? "p2Hint" : "d2Hint")}</p>
         <div class="rate rate-${n}">${head}
-          ${draft.order.map((key, i) => `<div class="rate-row ${of(key).skip ? "skipped" : ""}" data-i="${i}">${row(key, of(key))}</div>`).join("")}
+          ${draft.order.map((key, i) => `${heading(i)}<div class="rate-row ${of(key).skip ? "skipped" : ""}" data-i="${i}">${row(key, of(key))}</div>`).join("")}
         </div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}
         <div class="rate-foot">
@@ -2175,7 +2217,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
               .map(
                 (p, i) => `<tr class="${i < 3 && p.total != null ? "top top" + (i + 1) : ""}">
                 <td class="pl">${i + 1}</td>
-                <td class="l"><span class="who">${avatar(p.name)}${esc(p.name)}</span></td>
+                <td class="l"><span class="who">${avatar(p.name)}<span>${esc(p.name)}<small>${t("group_" + p.group)}</small></span></span></td>
                 ${cell(p.s1)}${cell(p.s2)}<td>${num(p.s3.score, 2)}${parts(p.s3)}</td>
                 <td class="tot">${num(p.total, 1)}</td></tr>`
               )
@@ -2199,7 +2241,42 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         </section>`;
     }
 
-    return { renderVoting, resultsHtml, clearDrafts };
+    // ---------- Categories (admin) ----------
+    function initGroups(box) {
+      const paint = () => {
+        const n = (g) => cfg.PEOPLE2.filter((p) => p.group === g).length;
+        box.querySelector("[data-counts]").textContent = GROUPS.map((g) => `${t("group_" + g)}: ${n(g)}`).join(" · ");
+      };
+      const list = cfg.PEOPLE2.slice().sort((a, b) => a.name.localeCompare(b.name));
+      box.innerHTML = `
+        <strong>${t("groupsTitle")}</strong>
+        <p class="muted">${t("groupsDesc")}</p>
+        <p class="group-counts" data-counts></p>
+        <div class="group-list">${list
+          .map(
+            (p) => `<label><span class="who">${avatar(p.name)}<span>${esc(p.name)}</span></span>
+              <select data-idx="${p.idx}">${GROUPS.map((g) => `<option value="${g}" ${p.group === g ? "selected" : ""}>${t("group_" + g)}</option>`).join("")}</select></label>`
+          )
+          .join("")}</div>`;
+      box.addEventListener("change", async (e) => {
+        const p = cfg.PEOPLE2.find((x) => x.idx === Number(e.target.dataset.idx));
+        if (!p) return;
+        const group = e.target.value;
+        e.target.disabled = true;
+        try {
+          await PollStore.setGroup(p.idx, group);
+          p.group = group;
+          paint();
+        } catch (err) {
+          e.target.value = p.group;
+          showFlashTop(t("saveFailed") + ": " + esc(err.message));
+        }
+        e.target.disabled = false;
+      });
+      paint();
+    }
+
+    return { renderVoting, resultsHtml, clearDrafts, initGroups };
   };
 })();
 (function () {
@@ -2346,7 +2423,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     if (!document.hidden && liveNow) liveNow();
   });
 
-  const modeOf = (room) => (!room.me ? "join" : room.state);
+  const modeOf = (room) => (!room.me ? "join" : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.state);
 
   // Re-render when the room moves to another stage (e.g. the admin started the vote).
   function watchRoom(room, onSame, ms) {
@@ -2907,6 +2984,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
       <section class="dept-box" id="version-box">${versionHtml(room)}<p class="muted">${t("verDesc")}</p></section>
 
+      <section class="dept-box" id="groups"></section>
+
       <div class="reset-box">
         <div>
           <strong>${t("resetTitle")}</strong>
@@ -2934,6 +3013,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
     document.getElementById("btn-reset-main").onclick = doReset;
     initDepartments(document.getElementById("departments"), departments);
+    Vote2.initGroups(document.getElementById("groups"));
   }
 
   renderLangSwitch();

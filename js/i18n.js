@@ -105,6 +105,11 @@
       wait2Desc: "Department voting will open a bit later. Keep this page open.",
       asParticipant: "Open as a participant",
       adminOnly: "Only you, the admin, see these buttons and the results.",
+      groupsTitle: "People categories",
+      groupsDesc: "Used in version 2. A change is saved at once. Part-time people are not shown in version 1.",
+      group_m: "Managers",
+      group_t: "Technical department",
+      group_p: "Part-time",
       polls: {
         speed: ["Speed at work", "Periodic updates, reaction to posts, fast answers to your questions, etc."],
         comm: ["Communication", "Nice, friendly, help as much as you ask, always ready for help."],
@@ -202,6 +207,8 @@
       wait2Desc: "Balsavimas už skyrius prasidės kiek vėliau. Neuždarykite šio puslapio.",
       asParticipant: "Atidaryti kaip dalyvis",
       adminOnly: "Šiuos mygtukus ir rezultatus matote tik jūs, administratorius.",
+      groupsTitle: "Žmonių kategorijos",
+      groupsDesc: "Naudojamos 2 versijoje. Pakeitimas išsaugomas iš karto. Part-time žmonės 1 versijoje nerodomi.",
       polls: {
         speed: ["Darbo greitis", "Reguliarūs atnaujinimai, reakcija į įrašus, greiti atsakymai į jūsų klausimus ir pan."],
         comm: ["Bendravimas", "Malonus, draugiškas, padeda tiek, kiek paprašai, visada pasiruošęs padėti."],
@@ -299,6 +306,8 @@
       wait2Desc: "Голосование за отделы откроется чуть позже. Не закрывайте эту страницу.",
       asParticipant: "Открыть как участник",
       adminOnly: "Эти кнопки и результаты видите только вы, администратор.",
+      groupsTitle: "Категории людей",
+      groupsDesc: "Для версии 2. Изменение сохраняется сразу. В версии 1 люди part-time не показываются.",
       polls: {
         speed: ["Скорость в работе", "Регулярные апдейты, реакция на сообщения, быстрые ответы на ваши вопросы и т.д."],
         comm: ["Коммуникация", "Приятный, дружелюбный, помогает столько, сколько попросишь, всегда готов помочь."],
@@ -396,6 +405,8 @@
       wait2Desc: "Бөлімдер үшін дауыс беру сәл кейінірек ашылады. Бұл бетті жаппаңыз.",
       asParticipant: "Қатысушы ретінде ашу",
       adminOnly: "Бұл түймелер мен нәтижелерді тек сіз, әкімші, көресіз.",
+      groupsTitle: "Адамдар санаттары",
+      groupsDesc: "2-нұсқада қолданылады. Өзгеріс бірден сақталады. Part-time адамдар 1-нұсқада көрсетілмейді.",
       polls: {
         speed: ["Жұмыс жылдамдығы", "Тұрақты жаңартулар, хабарламаларға жауап беру, сұрақтарыңызға жылдам жауаптар және т.б."],
         comm: ["Қарым-қатынас", "Сыпайы, мейірімді, сұрағаныңызша көмектеседі, әрқашан көмектесуге дайын."],
