@@ -19,14 +19,14 @@
     SUBTITLE: "",
     TEAMS,
     ROSTER: [], // everyone, in ballot order, including people who left
-    PEOPLE2: [], // version 2: [{name, group, idx}], part-time people included
+    PEOPLE2: [], // version 2: [{name, group}], part-time people included
     AVATARS: {}, // name -> photo; without one (or if it fails to load) initials are shown
     // people: [{name, photo?, left?, gone?, group?}] in ballot order, see api/people.js.
     setPeople(people) {
       cfg.ROSTER = people.map((p) => p.name);
       cfg.AVATARS = Object.fromEntries(people.filter((p) => p.photo).map((p) => [p.name, p.photo]));
       cfg.PEOPLE2 = people
-        .map((p, idx) => ({ name: p.name, group: p.group || "t", idx, gone: p.gone === undefined ? !!p.left : p.gone }))
+        .map((p) => ({ name: p.name, group: p.group || "t", gone: p.gone === undefined ? !!p.left : p.gone }))
         .filter((p) => !p.gone);
       const members = people.filter((p) => !p.left).map((p) => p.name);
       for (const id in TEAMS) TEAMS[id].members = members;

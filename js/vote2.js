@@ -280,41 +280,16 @@
         ${tags.tags.some((x) => x.group === "m") ? "" : `<p class="group-tags warn">${t("tagsNoManager")}</p>`}`;
     }
 
-    function initGroups(box, tags) {
-      const paint = () => {
-        const n = (g) => cfg.PEOPLE2.filter((p) => p.group === g).length;
-        box.querySelector("[data-counts]").textContent = GROUPS.map((g) => `${t("group_" + g)}: ${n(g)}`).join(" · ");
-      };
-      const list = cfg.PEOPLE2.slice().sort((a, b) => a.name.localeCompare(b.name));
-      box.innerHTML = `
+    // Read only: the categories are set by the tags in Teamsite Pro.
+    function groupsHtml(tags) {
+      const names = (g) => cfg.PEOPLE2.filter((p) => p.group === g).map((p) => p.name).sort((a, b) => a.localeCompare(b));
+      return `
         <strong>${t("groupsTitle")}</strong>
         <p class="muted">${t("groupsDesc")}</p>
-        <p class="group-counts" data-counts></p>
-        ${tagsHtml(tags)}
-        <div class="group-list">${list
-          .map(
-            (p) => `<label><span class="who">${avatar(p.name)}<span>${esc(p.name)}</span></span>
-              <select data-idx="${p.idx}">${GROUPS.map((g) => `<option value="${g}" ${p.group === g ? "selected" : ""}>${t("group_" + g)}</option>`).join("")}</select></label>`
-          )
-          .join("")}</div>`;
-      box.addEventListener("change", async (e) => {
-        const p = cfg.PEOPLE2.find((x) => x.idx === Number(e.target.dataset.idx));
-        if (!p) return;
-        const group = e.target.value;
-        e.target.disabled = true;
-        try {
-          await PollStore.setGroup(p.idx, group);
-          p.group = group;
-          paint();
-        } catch (err) {
-          e.target.value = p.group;
-          showFlashTop(t("saveFailed") + ": " + esc(err.message));
-        }
-        e.target.disabled = false;
-      });
-      paint();
+        <div class="group-list">${GROUPS.map((g) => `<div><b>${t("group_" + g)}: ${names(g).length}</b><p>${esc(names(g).join(", ")) || "—"}</p></div>`).join("")}</div>
+        ${tagsHtml(tags)}`;
     }
 
-    return { renderVoting, resultsHtml, clearDrafts, initGroups };
+    return { renderVoting, resultsHtml, clearDrafts, groupsHtml };
   };
 })();

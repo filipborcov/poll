@@ -88,16 +88,6 @@
     }
   }
 
-  // Admin: a person's category in version 2 ("m", "t" or "p"); idx = position in the roster.
-  async function setGroup(idx, group) {
-    const { res, data } = await api("/api/people", {
-      method: "POST",
-      headers: Object.assign({ "Content-Type": "application/json" }, adminHeaders()),
-      body: JSON.stringify({ idx, group }),
-    });
-    if (!res.ok) throw new Error((data && data.error) || "api " + res.status);
-  }
-
   // Admin: the Teamsite Pro tags the categories come from: {loaded, tags: [{tag, dept, n, group}]}.
   async function peopleTags() {
     const { res, data } = await api("/api/people?tags=1", { cache: "no-store", headers: adminHeaders() });
@@ -441,7 +431,7 @@
   }
 
   window.PollStore = {
-    loadPeople, setGroup, peopleTags, room, roomAction, getAdminKey: () => adminKey,
+    loadPeople, peopleTags, room, roomAction, getAdminKey: () => adminKey,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments, parseOrgChart,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
