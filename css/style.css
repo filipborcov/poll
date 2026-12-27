@@ -855,3 +855,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   .rate-foot { flex-wrap: wrap; gap: 6px; padding: 8px 0; }
   .rate-foot .btn { flex: 1 0 100%; max-width: none; }
 }
+
+/* Who has voted */
+.roster h3 { font-size: 1rem; margin: 14px 0 8px; }
+.roster .room-field { min-height: 0; padding: 14px; }
+.roster h3:first-child { margin-top: 0; }
+.chip.voted { border-color: #489335; }
+.chip.voted b { color: #489335; }
+.group-votes { margin-top: 14px; font-size: .92rem; color: var(--muted); }
+.group-votes p { margin: 4px 0; }
+.login-box .btn { width: auto; max-width: none; text-decoration: none; margin-top: 10px; display: inline-block; }

@@ -1,9 +1,17 @@
 // POST /api/vote {team_id, r, device}. Only room participants, only while voting is open.
-// One vote per device per poll: the "voted" table enforces it. The ballot itself is stored
-// under a random id, so the database can't tell whose ballot is whose.
+// One vote per device (or, signed in through ClickUp, per person) per poll: the "voted" table enforces it.
+// The ballot itself has nothing that leads back to the voter: a random id, a random place in the table instead of
+// the order of arrival, the day instead of the time (the time could be matched with the request log), and no category.
+// With the ClickUp login a score within the voter's own category counts double. That weight would give the category
+// away, so a people2 ballot is cut up: every rated person is stored as a separate row with its own weight, and
+// nothing says which rows came from one voter.
 const crypto = require("crypto");
 const { db, cors, body, fail, POLLS, asVersion } = require("./_db");
-const { PEOPLE_BALLOT, DEPTS_BALLOT, deptIds } = require("./_score2");
+const { PEOPLE_BALLOT, DEPTS_BALLOT, deptIds, splitPeople } = require("./_score2");
+const { loginMode, voterId } = require("./_voter");
+const { listPeople } = require("./people");
+
+const DAY = 24 * 3600 * 1000;
 
 const BALLOT = /^v2:\d{1,2}=\d{1,3}(,\d{1,2}=\d{1,3})*$/; // version 1: "v2:" + "index=score" pairs
 const FORMAT = { people2: PEOPLE_BALLOT, depts2: DEPTS_BALLOT }; // version 2, see _score2.js
@@ -16,13 +24,15 @@ module.exports = async function handler(req, res) {
     const b = body(req);
     const team = String(b.team_id || "");
     const r = String(b.r || "");
-    const device = String(b.device || "").slice(0, 80);
-    if (![...POLLS[1], ...POLLS[2]].includes(team) || !device) return res.status(400).json({ error: "need team_id and device" });
+    if (![...POLLS[1], ...POLLS[2]].includes(team)) return res.status(400).json({ error: "need team_id" });
     if (r.length > 10000 || !(FORMAT[team] || BALLOT).test(r)) return res.status(400).json({ error: "bad ranking" });
 
     const c = await db();
+    const login = await loginMode(c);
+    const device = voterId(req, b.device, login);
+    if (!device) return res.status(login === "clickup" ? 403 : 400).json({ error: login === "clickup" ? "not_joined" : "need device" });
     const [joined, st, ver, round] = await c.batch(
-      [{ sql: "SELECT 1 FROM participants WHERE device = ?", args: [device] }, "SELECT v FROM meta WHERE k = 'room_state'",
+      [{ sql: "SELECT grp FROM participants WHERE device = ?", args: [device] }, "SELECT v FROM meta WHERE k = 'room_state'",
         "SELECT v FROM meta WHERE k = 'poll_version'", "SELECT v FROM meta WHERE k = 'round2'"],
       "read"
     );
@@ -38,15 +48,20 @@ module.exports = async function handler(req, res) {
       const ids = deptIds(r);
       if (!ids || !ids.every((id) => open.has(id))) return res.status(400).json({ error: "bad ranking" });
     }
+    let rows = [{ r, w: 1 }];
+    if (team === "people2" && login === "clickup") {
+      const groups = new Map((await listPeople(c)).map((p) => [p.idx, p.group]));
+      rows = splitPeople(r).map((x) => ({ r: x.r, w: groups.get(x.idx) === joined.rows[0].grp ? 2 : 1 }));
+    }
     try {
       // One transaction: if this device already voted here, the first insert fails and nothing is saved.
       await c.batch(
         [
           { sql: "INSERT INTO voted (device, team) VALUES (?, ?)", args: [device, team] },
-          {
-            sql: "INSERT INTO votes (team, device, name, r, ts) VALUES (?, ?, '', ?, ?)",
-            args: [team, "b:" + crypto.randomUUID(), r, Date.now()],
-          },
+          ...rows.map((x) => ({
+            sql: "INSERT INTO votes (id, team, device, name, r, ts, w) VALUES (?, ?, ?, '', ?, ?, ?)",
+            args: [crypto.randomInt(2 ** 32, 2 ** 47), team, "b:" + crypto.randomUUID(), x.r, Math.floor(Date.now() / DAY) * DAY, x.w],
+          })),
         ],
         "write"
       );

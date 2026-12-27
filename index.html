@@ -867,6 +867,16 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   .rate-foot .btn { flex: 1 0 100%; max-width: none; }
 }
 
+/* Who has voted */
+.roster h3 { font-size: 1rem; margin: 14px 0 8px; }
+.roster .room-field { min-height: 0; padding: 14px; }
+.roster h3:first-child { margin-top: 0; }
+.chip.voted { border-color: #489335; }
+.chip.voted b { color: #489335; }
+.group-votes { margin-top: 14px; font-size: .92rem; color: var(--muted); }
+.group-votes p { margin: 4px 0; }
+.login-box .btn { width: auto; max-width: none; text-decoration: none; margin-top: 10px; display: inline-block; }
+
   </style>
 </head>
 <body>
@@ -981,7 +991,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       enterRoom: "Enter the waiting room", nickLabel: "Nickname",
       agreeHtml: "I agree to the <a href=\"#\" data-rules>privacy policy</a>",
       rulesTitle: "Privacy policy", close: "Close",
-      rulesHtml: "<ol><li><strong>Voting is anonymous.</strong> Nobody sees who voted how: ballots are stored separately from nicknames and are not linked to you.</li><li><strong>Results will be published</strong> in the company's general chat, for internal company use only.</li><li><strong>Your nickname is visible</strong> to everyone in the waiting room, together with how many people have voted (but not for whom).</li><li><strong>Storage.</strong> We keep only your nickname and the anonymous ballots, for this internal vote only, and share them with no one outside the company. Data is kept for no longer than six months, then deleted. Nicknames are deleted earlier, when a new round starts; you can also ask the admin to remove yours.</li></ol>",
+      rulesHtml: "<ol><li><strong>Voting is anonymous.</strong> Nobody sees who voted how: ballots are stored separately from nicknames and are not linked to you.</li><li><strong>Results will be published</strong> in the company's general chat, for internal company use only.</li><li><strong>Your nickname is visible</strong> to everyone in the waiting room, together with how many people have voted (but not for whom). Everyone in the vote sees who has already voted, but not how.</li><li><strong>Storage.</strong> We keep only your nickname and the anonymous ballots, for this internal vote only, and share them with no one outside the company. Data is kept for no longer than six months, then deleted. Nicknames are deleted earlier, when a new round starts; you can also ask the admin to remove yours.</li></ol>",
       errNick: "Enter a nickname (up to 32 characters).", errAgree: "Tick “I agree to the privacy policy” first.", errTaken: "This nickname is taken, pick another one.",
       roomTitle: "Waiting room", roomWait: "Waiting for the admin to start the vote…", roomCount: "In the room: {n}", roomEmpty: "Nobody here yet",
       you: "you", leave: "Leave the room", startBtn: "Start the vote", stopBtn: "Back to the waiting room",
@@ -1067,7 +1077,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       waitOthers: "The admin will see the results.",
       r2Title: "🏆 Results, version 2",
       r2Scale: "score 1 × score 2 × score 3, up to 1000",
-      r2Info: "Scores 1 and 2 are the average of the votes. Score 3 is the average of the person's department scores, weighted by their hours there. The total is the three multiplied; without one of them there is no total.",
+      r2Info: "Scores 1 and 2 are the average of the votes. Score 3 is the average of the person's department scores, weighted by their hours there. The total is the three multiplied; without one of them there is no total. With the ClickUp sign-in, a score within one's own category counts double: a manager's 10 and a technical person's 4 for a manager give (10×2 + 4) / 3 = 8.",
       r2NoHours: "The departments came without hours, so score 3 and the total can't be calculated. Once Teamsite Pro sends hours, load the departments again.",
       r2Unmatched: "In departments but not among the people in the vote: {names}",
       r2Depts: "Department scores",
@@ -1076,6 +1086,31 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       wait2Desc: "Department voting will open a bit later. Keep this page open.",
       asParticipant: "Open as a participant",
       adminOnly: "Only you, the admin, see these buttons and the results.",
+      cuExplain: "Sign in with ClickUp first, then you go straight to the waiting room. Everyone in the room sees your name and category. How you vote stays anonymous.",
+      cuEnter: "Sign in with ClickUp",
+      adminNoteCu: "You are the admin. To vote yourself, sign in with ClickUp.",
+      whoVoted: "Voted",
+      whoNot: "Not finished yet",
+      ofN: "{a} of {b}",
+      loginTitle: "How people enter",
+      loginBy_nick: "By nickname",
+      loginBy_clickup: "Through ClickUp (required for everyone)",
+      loginNoKeys: "ClickUp is not connected yet: add CLICKUP_CLIENT_ID and CLICKUP_CLIENT_SECRET in Vercel.",
+      loginNotTested: "Test the sign-in with your own ClickUp account first. After that it can be switched on.",
+      loginReady: "The ClickUp sign-in works. Switching sends everyone back to the entry page.",
+      loginTest: "Test the ClickUp sign-in",
+      testOk: "The ClickUp sign-in works",
+      testUnknown: "ClickUp works, but you are not in the vote",
+      testNext: "You were not added to the room. You can now switch the ClickUp sign-in on, on the results page.",
+      errMixed: "There are already votes given with the other way of entering, so someone could vote twice. Reset the poll first.",
+      login_off: "ClickUp sign-in is not connected yet.",
+      login_agree: "Tick “I agree to the privacy policy” first.",
+      login_expired: "The sign-in took too long or was started in another browser. Try again.",
+      login_denied: "ClickUp did not confirm the sign-in. Try again.",
+      login_not_member: "This ClickUp account is not in the list of people for the vote. Sign in with your work account or tell the admin.",
+      login_failed: "ClickUp did not answer properly. Try again in a minute.",
+      resultsClosed: "Voting is open, so the results are hidden: together with the list of who has voted they would show who voted how. They open when you return everyone to the waiting room.",
+      rulesCuHtml: "<ol><li><strong>Voting is anonymous.</strong> Ballots are stored without a name, category or exact time and are not linked to you.</li><li><strong>ClickUp tells us only who you are.</strong> We use it to let you in, to find your category and to make sure everyone votes once. Access to your ClickUp is not stored.</li><li><strong>Everyone in the vote sees</strong> your name, your category and whether you have voted, but not how.</li><li><strong>A score within your own category counts double.</strong> For this, each score is stored separately, marked only as double or single.</li><li><strong>Results will be published</strong> in the company's general chat, for internal company use only.</li><li><strong>Storage.</strong> Data is kept for no longer than six months, then deleted. Names and the marks of who voted are deleted earlier, when a new round starts.</li></ol>",
       groupsTitle: "People categories",
       groupsDesc: "Used in version 2. Categories come from the Teamsite Pro tags “manager” and “part-time”; everyone else is in the Technical department. Change a tag in Teamsite Pro and load the data again. Part-time people are not shown in version 1.",
       tagsFound: "Tags found in Teamsite Pro:",
@@ -1100,7 +1135,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       enterRoom: "Įeiti į laukimo kambarį", nickLabel: "Slapyvardis",
       agreeHtml: "Sutinku su <a href=\"#\" data-rules>privatumo politika</a>",
       rulesTitle: "Privatumo politika", close: "Uždaryti",
-      rulesHtml: "<ol><li><strong>Balsavimas anoniminis.</strong> Niekas nemato, kas kaip balsavo: biuleteniai saugomi atskirai nuo slapyvardžių ir nesiejami su jumis.</li><li><strong>Rezultatai bus paskelbti</strong> bendrame įmonės pokalbyje, tik vidiniam įmonės naudojimui.</li><li><strong>Jūsų slapyvardį mato</strong> visi laukimo kambaryje, taip pat kiek žmonių jau balsavo (bet ne už ką).</li><li><strong>Saugojimas.</strong> Saugome tik jūsų slapyvardį ir anoniminius biuletenius, tik šiam vidiniam balsavimui, ir neperduodame jų niekam už įmonės ribų. Duomenys saugomi ne ilgiau kaip šešis mėnesius, tada ištrinami. Slapyvardžiai ištrinami anksčiau, prasidėjus naujam turui; taip pat galite paprašyti administratoriaus ištrinti jūsų slapyvardį.</li></ol>",
+      rulesHtml: "<ol><li><strong>Balsavimas anoniminis.</strong> Niekas nemato, kas kaip balsavo: biuleteniai saugomi atskirai nuo slapyvardžių ir nesiejami su jumis.</li><li><strong>Rezultatai bus paskelbti</strong> bendrame įmonės pokalbyje, tik vidiniam įmonės naudojimui.</li><li><strong>Jūsų slapyvardį mato</strong> visi laukimo kambaryje, taip pat kiek žmonių jau balsavo (bet ne už ką). Visi dalyviai mato, kas jau balsavo, bet nemato, kaip.</li><li><strong>Saugojimas.</strong> Saugome tik jūsų slapyvardį ir anoniminius biuletenius, tik šiam vidiniam balsavimui, ir neperduodame jų niekam už įmonės ribų. Duomenys saugomi ne ilgiau kaip šešis mėnesius, tada ištrinami. Slapyvardžiai ištrinami anksčiau, prasidėjus naujam turui; taip pat galite paprašyti administratoriaus ištrinti jūsų slapyvardį.</li></ol>",
       errNick: "Įveskite slapyvardį (iki 32 simbolių).", errAgree: "Pirmiausia pažymėkite „Sutinku su privatumo politika“.", errTaken: "Šis slapyvardis užimtas, pasirinkite kitą.",
       roomTitle: "Laukimo kambarys", roomWait: "Laukiame, kol administratorius pradės balsavimą…", roomCount: "Kambaryje: {n}", roomEmpty: "Kol kas nieko nėra",
       you: "jūs", leave: "Išeiti iš kambario", startBtn: "Pradėti balsavimą", stopBtn: "Grąžinti į laukimo kambarį",
@@ -1186,7 +1221,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       waitOthers: "Rezultatus matys administratorius.",
       r2Title: "🏆 Rezultatai, 2 versija",
       r2Scale: "1 balas × 2 balas × 3 balas, iki 1000",
-      r2Info: "1 ir 2 balai yra balsų vidurkis. 3 balas yra žmogaus skyrių balų vidurkis pagal jo valandas juose. Bendras rezultatas yra trijų balų sandauga; jei bent vieno trūksta, jo nėra.",
+      r2Info: "1 ir 2 balai yra balsų vidurkis. 3 balas yra žmogaus skyrių balų vidurkis pagal jo valandas juose. Bendras rezultatas yra trijų balų sandauga; jei bent vieno trūksta, jo nėra. Prisijungus per ClickUp, balas savo kategorijoje skaičiuojamas dvigubai: vadovo 10 ir techninio skyriaus 4 vadovui duoda (10×2 + 4) / 3 = 8.",
       r2NoHours: "Skyriai gauti be valandų, todėl 3 balo ir bendro rezultato apskaičiuoti negalima. Kai Teamsite Pro siųs valandas, įkelkite skyrius iš naujo.",
       r2Unmatched: "Yra skyriuose, bet ne tarp balsavimo žmonių: {names}",
       r2Depts: "Skyrių balai",
@@ -1195,6 +1230,31 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       wait2Desc: "Balsavimas už skyrius prasidės kiek vėliau. Neuždarykite šio puslapio.",
       asParticipant: "Atidaryti kaip dalyvis",
       adminOnly: "Šiuos mygtukus ir rezultatus matote tik jūs, administratorius.",
+      cuExplain: "Pirmiausia prisijunkite per ClickUp, tada iškart pateksite į laukimo kambarį. Visi kambaryje matys jūsų vardą ir kategoriją. Kaip balsuojate, liks anonimiška.",
+      cuEnter: "Prisijungti per ClickUp",
+      adminNoteCu: "Jūs esate administratorius. Norėdami balsuoti patys, prisijunkite per ClickUp.",
+      whoVoted: "Balsavo",
+      whoNot: "Dar nebaigė",
+      ofN: "{a} iš {b}",
+      loginTitle: "Kaip žmonės įeina",
+      loginBy_nick: "Su slapyvardžiu",
+      loginBy_clickup: "Per ClickUp (privaloma visiems)",
+      loginNoKeys: "ClickUp dar neprijungtas: Vercel pridėkite CLICKUP_CLIENT_ID ir CLICKUP_CLIENT_SECRET.",
+      loginNotTested: "Pirmiausia išbandykite prisijungimą su savo ClickUp paskyra. Tada jį bus galima įjungti.",
+      loginReady: "Prisijungimas per ClickUp veikia. Perjungus visi turės įeiti iš naujo.",
+      loginTest: "Išbandyti prisijungimą per ClickUp",
+      testOk: "Prisijungimas per ClickUp veikia",
+      testUnknown: "ClickUp veikia, bet jūsų nėra balsavime",
+      testNext: "Į kambarį jūsų nepridėjome. Dabar prisijungimą per ClickUp galite įjungti rezultatų puslapyje.",
+      errMixed: "Jau yra balsų, atiduotų įėjus kitu būdu, todėl kas nors galėtų balsuoti du kartus. Pirmiausia atstatykite apklausą.",
+      login_off: "Prisijungimas per ClickUp dar neprijungtas.",
+      login_agree: "Pirmiausia pažymėkite „Sutinku su privatumo politika“.",
+      login_expired: "Prisijungimas užtruko per ilgai arba pradėtas kitoje naršyklėje. Bandykite dar kartą.",
+      login_denied: "ClickUp nepatvirtino prisijungimo. Bandykite dar kartą.",
+      login_not_member: "Šios ClickUp paskyros nėra balsavimo žmonių sąraše. Prisijunkite su darbo paskyra arba parašykite administratoriui.",
+      login_failed: "ClickUp tinkamai neatsakė. Bandykite po minutės.",
+      resultsClosed: "Balsavimas atidarytas, todėl rezultatai paslėpti: kartu su balsavusiųjų sąrašu jie parodytų, kas kaip balsavo. Jie atsivers, kai grąžinsite visus į laukimo kambarį.",
+      rulesCuHtml: "<ol><li><strong>Balsavimas anoniminis.</strong> Biuleteniai saugomi be vardo, kategorijos ir tikslaus laiko ir nesiejami su jumis.</li><li><strong>ClickUp mums pasako tik, kas jūs esate.</strong> To reikia, kad jus įleistume, sužinotume jūsų kategoriją ir kad kiekvienas balsuotų vieną kartą. Prieigos prie jūsų ClickUp nesaugome.</li><li><strong>Visi dalyviai mato</strong> jūsų vardą, kategoriją ir ar balsavote, bet nemato, kaip.</li><li><strong>Balas savo kategorijoje skaičiuojamas dvigubai.</strong> Todėl kiekvienas balas saugomas atskirai, pažymėtas tik kaip dvigubas arba paprastas.</li><li><strong>Rezultatai bus paskelbti</strong> bendrame įmonės pokalbyje, tik vidiniam naudojimui.</li><li><strong>Saugojimas.</strong> Duomenys saugomi ne ilgiau kaip šešis mėnesius, tada ištrinami. Vardai ir žymos, kas balsavo, ištrinami anksčiau, prasidėjus naujam turui.</li></ol>",
       groupsTitle: "Žmonių kategorijos",
       groupsDesc: "Naudojamos 2 versijoje. Kategorijos nustatomos pagal Teamsite Pro žymas „manager“ ir „part-time“; visi kiti yra Technical department. Pakeiskite žymą Teamsite Pro ir įkelkite duomenis iš naujo. Part-time žmonės 1 versijoje nerodomi.",
       tagsFound: "Teamsite Pro rastos žymos:",
@@ -1216,7 +1276,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       enterRoom: "Зайти в комнату ожидания", nickLabel: "Никнейм",
       agreeHtml: "Я согласен с <a href=\"#\" data-rules>политикой конфиденциальности</a>",
       rulesTitle: "Политика конфиденциальности", close: "Закрыть",
-      rulesHtml: "<ol><li><strong>Голосование анонимное.</strong> Никто не видит, кто как проголосовал: бюллетени хранятся отдельно от ников и не связаны с вами.</li><li><strong>Результаты голосования будут опубликованы</strong> в общем чате компании, только для внутреннего использования компании.</li><li><strong>Ваш ник видят все</strong> в комнате ожидания, а также сколько человек уже проголосовало (но не за кого).</li><li><strong>Хранение.</strong> Мы храним только ваш ник и анонимные бюллетени, только для этого внутреннего голосования, и никому вне компании их не передаём. Данные хранятся не дольше полугода, потом удаляются. Ники удаляются раньше, когда начинается новый раунд; также можно попросить администратора удалить ваш ник.</li></ol>",
+      rulesHtml: "<ol><li><strong>Голосование анонимное.</strong> Никто не видит, кто как проголосовал: бюллетени хранятся отдельно от ников и не связаны с вами.</li><li><strong>Результаты голосования будут опубликованы</strong> в общем чате компании, только для внутреннего использования компании.</li><li><strong>Ваш ник видят все</strong> в комнате ожидания, а также сколько человек уже проголосовало (но не за кого). Все участники видят, кто уже проголосовал, но не видят, как.</li><li><strong>Хранение.</strong> Мы храним только ваш ник и анонимные бюллетени, только для этого внутреннего голосования, и никому вне компании их не передаём. Данные хранятся не дольше полугода, потом удаляются. Ники удаляются раньше, когда начинается новый раунд; также можно попросить администратора удалить ваш ник.</li></ol>",
       errNick: "Впишите никнейм (до 32 символов).", errAgree: "Сначала поставьте галочку «Я согласен с политикой конфиденциальности».", errTaken: "Этот никнейм уже занят, выберите другой.",
       roomTitle: "Комната ожидания", roomWait: "Ждём, когда администратор начнёт голосование…", roomCount: "В комнате: {n}", roomEmpty: "Пока никого нет",
       you: "вы", leave: "Выйти из комнаты", startBtn: "Начать голосование", stopBtn: "Вернуть в комнату ожидания",
@@ -1302,7 +1362,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       waitOthers: "Результаты увидит администратор.",
       r2Title: "🏆 Результаты, версия 2",
       r2Scale: "балл 1 × балл 2 × балл 3, до 1000",
-      r2Info: "Баллы 1 и 2 — среднее по голосам. Балл 3 — среднее оценок отделов человека с учётом его часов в каждом. Итог — произведение трёх баллов; если какого-то нет, итога тоже нет.",
+      r2Info: "Баллы 1 и 2 — среднее по голосам. Балл 3 — среднее оценок отделов человека с учётом его часов в каждом. Итог — произведение трёх баллов; если какого-то нет, итога тоже нет. При входе через ClickUp оценка внутри своей категории считается вдвойне: 10 от менеджера и 4 от технического отдела дают менеджеру (10×2 + 4) / 3 = 8.",
       r2NoHours: "Отделы пришли без часов, поэтому балл 3 и итог не посчитать. Когда Teamsite Pro начнёт отдавать часы, подгрузите отделы ещё раз.",
       r2Unmatched: "Есть в отделах, но нет среди людей голосования: {names}",
       r2Depts: "Оценки отделов",
@@ -1311,6 +1371,31 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       wait2Desc: "Голосование за отделы откроется чуть позже. Не закрывайте эту страницу.",
       asParticipant: "Открыть как участник",
       adminOnly: "Эти кнопки и результаты видите только вы, администратор.",
+      cuExplain: "Сначала войдите через ClickUp, потом вы сразу попадёте в комнату ожидания. Все в комнате увидят ваше имя и категорию. Как вы голосуете, останется анонимным.",
+      cuEnter: "Войти через ClickUp",
+      adminNoteCu: "Вы администратор. Чтобы голосовать самому, войдите через ClickUp.",
+      whoVoted: "Проголосовали",
+      whoNot: "Ещё голосуют",
+      ofN: "{a} из {b}",
+      loginTitle: "Как люди входят",
+      loginBy_nick: "По нику",
+      loginBy_clickup: "Через ClickUp (обязательно для всех)",
+      loginNoKeys: "ClickUp ещё не подключён: добавьте CLICKUP_CLIENT_ID и CLICKUP_CLIENT_SECRET в Vercel.",
+      loginNotTested: "Сначала проверьте вход со своим аккаунтом ClickUp. После этого его можно будет включить.",
+      loginReady: "Вход через ClickUp работает. После переключения всем нужно будет войти заново.",
+      loginTest: "Проверить вход через ClickUp",
+      testOk: "Вход через ClickUp работает",
+      testUnknown: "ClickUp работает, но вас нет в голосовании",
+      testNext: "В комнату вас не добавили. Теперь вход через ClickUp можно включить на странице результатов.",
+      errMixed: "Уже есть голоса, отданные при другом способе входа, и кто-то мог бы проголосовать дважды. Сначала сбросьте голосование.",
+      login_off: "Вход через ClickUp ещё не подключён.",
+      login_agree: "Сначала поставьте галочку «Я согласен с политикой конфиденциальности».",
+      login_expired: "Вход занял слишком много времени или начат в другом браузере. Попробуйте ещё раз.",
+      login_denied: "ClickUp не подтвердил вход. Попробуйте ещё раз.",
+      login_not_member: "Этого аккаунта ClickUp нет в списке людей для голосования. Войдите с рабочим аккаунтом или напишите администратору.",
+      login_failed: "ClickUp не ответил как надо. Попробуйте через минуту.",
+      resultsClosed: "Голосование открыто, поэтому результаты скрыты: вместе со списком проголосовавших они выдали бы, кто как голосовал. Они откроются, когда вы вернёте всех в комнату ожидания.",
+      rulesCuHtml: "<ol><li><strong>Голосование анонимное.</strong> Бюллетени хранятся без имени, категории и точного времени и не связаны с вами.</li><li><strong>ClickUp сообщает нам только, кто вы.</strong> Это нужно, чтобы впустить вас, узнать вашу категорию и чтобы каждый голосовал один раз. Доступ к вашему ClickUp мы не храним.</li><li><strong>Все участники видят</strong> ваше имя, категорию и проголосовали ли вы, но не видят, как.</li><li><strong>Оценка внутри своей категории считается вдвойне.</strong> Для этого каждая оценка хранится отдельно, с пометкой только «двойная» или «обычная».</li><li><strong>Результаты голосования будут опубликованы</strong> в общем чате компании, только для внутреннего использования.</li><li><strong>Хранение.</strong> Данные хранятся не дольше полугода, потом удаляются. Имена и отметки о том, кто голосовал, удаляются раньше, когда начинается новый раунд.</li></ol>",
       groupsTitle: "Категории людей",
       groupsDesc: "Для версии 2. Категории берутся из тегов Teamsite Pro «менеджер» и «part-time», все остальные в Technical department. Чтобы изменить категорию, поменяй тег в Teamsite Pro и загрузи данные ещё раз. В версии 1 люди part-time не показываются.",
       tagsFound: "Теги, найденные в Teamsite Pro:",
@@ -1332,7 +1417,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       enterRoom: "Күту бөлмесіне кіру", nickLabel: "Лақап ат",
       agreeHtml: "<a href=\"#\" data-rules>Құпиялылық саясатымен</a> келісемін",
       rulesTitle: "Құпиялылық саясаты", close: "Жабу",
-      rulesHtml: "<ol><li><strong>Дауыс беру анонимді.</strong> Кім қалай дауыс бергенін ешкім көрмейді: бюллетеньдер лақап аттардан бөлек сақталады және сізбен байланыстырылмайды.</li><li><strong>Нәтижелер</strong> компанияның ортақ чатында, тек компания ішінде пайдалану үшін жарияланады.</li><li><strong>Лақап атыңызды</strong> күту бөлмесіндегі барлығы көреді, сондай-ақ қанша адам дауыс бергенін (бірақ кімге екенін емес).</li><li><strong>Сақтау.</strong> Біз тек лақап атыңызды және анонимді бюллетеньдерді, тек осы ішкі дауыс беру үшін сақтаймыз және компаниядан тыс ешкімге бермейміз. Деректер алты айдан аспайтын мерзімге сақталады, содан кейін өшіріледі. Лақап аттар ертерек, жаңа раунд басталғанда өшіріледі; әкімшіден лақап атыңызды өшіруді де сұрай аласыз.</li></ol>",
+      rulesHtml: "<ol><li><strong>Дауыс беру анонимді.</strong> Кім қалай дауыс бергенін ешкім көрмейді: бюллетеньдер лақап аттардан бөлек сақталады және сізбен байланыстырылмайды.</li><li><strong>Нәтижелер</strong> компанияның ортақ чатында, тек компания ішінде пайдалану үшін жарияланады.</li><li><strong>Лақап атыңызды</strong> күту бөлмесіндегі барлығы көреді, сондай-ақ қанша адам дауыс бергенін (бірақ кімге екенін емес). Барлық қатысушылар кімнің дауыс бергенін көреді, бірақ қалай екенін көрмейді.</li><li><strong>Сақтау.</strong> Біз тек лақап атыңызды және анонимді бюллетеньдерді, тек осы ішкі дауыс беру үшін сақтаймыз және компаниядан тыс ешкімге бермейміз. Деректер алты айдан аспайтын мерзімге сақталады, содан кейін өшіріледі. Лақап аттар ертерек, жаңа раунд басталғанда өшіріледі; әкімшіден лақап атыңызды өшіруді де сұрай аласыз.</li></ol>",
       errNick: "Лақап атты енгізіңіз (32 таңбаға дейін).", errAgree: "Алдымен «Құпиялылық саясатымен келісемін» белгісін қойыңыз.", errTaken: "Бұл лақап ат бос емес, басқасын таңдаңыз.",
       roomTitle: "Күту бөлмесі", roomWait: "Әкімші дауыс беруді бастағанын күтеміз…", roomCount: "Бөлмеде: {n}", roomEmpty: "Әзірге ешкім жоқ",
       you: "сіз", leave: "Бөлмеден шығу", startBtn: "Дауыс беруді бастау", stopBtn: "Күту бөлмесіне қайтару",
@@ -1418,7 +1503,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       waitOthers: "Нәтижелерді әкімші көреді.",
       r2Title: "🏆 Нәтижелер, 2-нұсқа",
       r2Scale: "1-балл × 2-балл × 3-балл, 1000-ға дейін",
-      r2Info: "1 және 2-балл — дауыстардың орташасы. 3-балл — адам бөлімдері бағаларының ондағы сағаттарына қарай есептелген орташасы. Қорытынды — үш балдың көбейтіндісі; біреуі болмаса, қорытынды да жоқ.",
+      r2Info: "1 және 2-балл — дауыстардың орташасы. 3-балл — адам бөлімдері бағаларының ондағы сағаттарына қарай есептелген орташасы. Қорытынды — үш балдың көбейтіндісі; біреуі болмаса, қорытынды да жоқ. ClickUp арқылы кіргенде өз санатындағы баға екі есе саналады: менеджерге менеджер қойған 10 және техникалық бөлім қойған 4 (10×2 + 4) / 3 = 8 береді.",
       r2NoHours: "Бөлімдер сағатсыз келді, сондықтан 3-балл мен қорытындыны есептеу мүмкін емес. Teamsite Pro сағаттарды жібере бастағанда, бөлімдерді қайта жүктеңіз.",
       r2Unmatched: "Бөлімдерде бар, бірақ дауыс берудегі адамдар арасында жоқ: {names}",
       r2Depts: "Бөлімдер бағалары",
@@ -1427,6 +1512,31 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       wait2Desc: "Бөлімдер үшін дауыс беру сәл кейінірек ашылады. Бұл бетті жаппаңыз.",
       asParticipant: "Қатысушы ретінде ашу",
       adminOnly: "Бұл түймелер мен нәтижелерді тек сіз, әкімші, көресіз.",
+      cuExplain: "Алдымен ClickUp арқылы кіріңіз, содан кейін бірден күту бөлмесіне өтесіз. Бөлмедегілердің бәрі атыңыз бен санатыңызды көреді. Қалай дауыс бергеніңіз анонимді болып қалады.",
+      cuEnter: "ClickUp арқылы кіру",
+      adminNoteCu: "Сіз әкімшісіз. Өзіңіз дауыс беру үшін ClickUp арқылы кіріңіз.",
+      whoVoted: "Дауыс берді",
+      whoNot: "Әлі аяқтаған жоқ",
+      ofN: "{a} / {b}",
+      loginTitle: "Адамдар қалай кіреді",
+      loginBy_nick: "Лақап атпен",
+      loginBy_clickup: "ClickUp арқылы (барлығына міндетті)",
+      loginNoKeys: "ClickUp әлі қосылмаған: Vercel-ге CLICKUP_CLIENT_ID және CLICKUP_CLIENT_SECRET қосыңыз.",
+      loginNotTested: "Алдымен өз ClickUp аккаунтыңызбен кіруді тексеріңіз. Содан кейін оны қосуға болады.",
+      loginReady: "ClickUp арқылы кіру жұмыс істейді. Ауыстырған соң барлығы қайта кіруі керек.",
+      loginTest: "ClickUp арқылы кіруді тексеру",
+      testOk: "ClickUp арқылы кіру жұмыс істейді",
+      testUnknown: "ClickUp жұмыс істейді, бірақ сіз дауыс беруде жоқсыз",
+      testNext: "Сізді бөлмеге қосқан жоқпыз. Енді нәтижелер бетінде ClickUp арқылы кіруді қосуға болады.",
+      errMixed: "Басқа жолмен кіріп берілген дауыстар бар, біреу екі рет дауыс беруі мүмкін. Алдымен дауыс беруді қалпына келтіріңіз.",
+      login_off: "ClickUp арқылы кіру әлі қосылмаған.",
+      login_agree: "Алдымен құпиялылық саясатымен келісетініңізді белгілеңіз.",
+      login_expired: "Кіру тым ұзаққа созылды немесе басқа браузерде басталды. Қайталап көріңіз.",
+      login_denied: "ClickUp кіруді растамады. Қайталап көріңіз.",
+      login_not_member: "Бұл ClickUp аккаунты дауыс беру тізімінде жоқ. Жұмыс аккаунтымен кіріңіз немесе әкімшіге жазыңыз.",
+      login_failed: "ClickUp дұрыс жауап бермеді. Бір минуттан кейін қайталаңыз.",
+      resultsClosed: "Дауыс беру ашық, сондықтан нәтижелер жасырылған: дауыс бергендер тізімімен бірге олар кім қалай дауыс бергенін көрсетер еді. Барлығын күту бөлмесіне қайтарғанда ашылады.",
+      rulesCuHtml: "<ol><li><strong>Дауыс беру анонимді.</strong> Бюллетеньдер атсыз, санатсыз және нақты уақытсыз сақталады және сізбен байланыстырылмайды.</li><li><strong>ClickUp бізге тек кім екеніңізді айтады.</strong> Бұл сізді кіргізу, санатыңызды білу және әркімнің бір рет дауыс беруі үшін керек. ClickUp-қа қолжетімділікті сақтамаймыз.</li><li><strong>Барлық қатысушылар</strong> атыңызды, санатыңызды және дауыс бергеніңізді көреді, бірақ қалай екенін көрмейді.</li><li><strong>Өз санатыңыздағы баға екі есе саналады.</strong> Сондықтан әр баға бөлек сақталады, тек «екі есе» немесе «жай» деп белгіленеді.</li><li><strong>Нәтижелер</strong> компанияның ортақ чатында, тек ішкі пайдалану үшін жарияланады.</li><li><strong>Сақтау.</strong> Деректер алты айдан аспайтын мерзімге сақталады, содан кейін өшіріледі. Аттар мен кім дауыс бергені туралы белгілер ертерек, жаңа раунд басталғанда өшіріледі.</li></ol>",
       groupsTitle: "Адамдар санаттары",
       groupsDesc: "2-нұсқада қолданылады. Санаттар Teamsite Pro-дағы «менеджер» және «part-time» белгілерінен алынады; қалғандары Technical department санатында. Өзгерту үшін Teamsite Pro-да белгіні ауыстырып, деректерді қайта жүктеңіз. Part-time адамдар 1-нұсқада көрсетілмейді.",
       tagsFound: "Teamsite Pro-да табылған белгілер:",
@@ -1701,9 +1811,11 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     if (!res.ok) {
       throw new Error((data && data.message) || (data && data.error) || I18N.t("errSave", { s: res.status }));
     }
+    const { login } = (await fetchVotes().catch(() => null)) || {};
     votesReq = null; // next read must include this vote
 
-    localAdd({
+    // With the ClickUp login no copy of the ballot stays in the browser either.
+    if (login !== "clickup") localAdd({
       team_id: teamId,
       r: r,
       device: device,
@@ -1718,8 +1830,11 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     // Local copies too (only those newer than the last reset): a read served a moment
     // before our own write might not show it yet.
     let resetAt = 0;
-    try { resetAt = (await fetchVotes()).reset_at || 0; } catch (_) {}
+    let login = "nick";
+    try { ({ reset_at: resetAt, login } = await fetchVotes()); } catch (_) {}
+    resetAt = resetAt || 0;
     for (const tid of await mineSet()) ids[tid] = true;
+    if (login === "clickup") return ids; // someone else may have voted in this browser: only the server knows
     for (const v of localGet().filter((x) => (x.ts || 0) > resetAt)) {
       if (v.device === device) ids[v.team_id] = true;
     }
@@ -2140,7 +2255,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   const STAGES = ["people2", "depts2"];
   const GROUPS = ["m", "t", "p"]; // managers, technical, part-time
 
-  window.initVote2 = function ({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml }) {
+  window.initVote2 = function ({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml, rosterHtml, updateRoster }) {
     const t = I18N.t;
     const cfg = window.POLL_CONFIG;
 
@@ -2333,8 +2448,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         <div id="flash" class="flash-wrap"></div>
         ${stepper(2)}
         <header class="hero"><h1>${t("wait2")}</h1><p class="subtitle">${t("wait2Desc")}</p></header>
+        <div id="roster">${rosterHtml(room)}</div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
-      watchRoom(room, null, 3000);
+      watchRoom(room, updateRoster, 3000);
     }
 
     function renderDone(room) {
@@ -2345,10 +2461,12 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         ${stepper(3)}
         <header class="hero"><h1>${t("done2")}</h1><p class="subtitle">${t("waitOthers")}</p>
           <p style="margin-top:12px"><span class="pill live" id="done-all">${line(room)}</span></p></header>
+        <div id="roster">${rosterHtml(room)}</div>
         ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
       watchRoom(room, (next) => {
         const el = document.getElementById("done-all");
         if (el) el.textContent = line(next);
+        updateRoster(next);
       }, 3000);
     }
 
@@ -2513,9 +2631,16 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       if (path.startsWith("/vote/") || path === "/admin") await PollStore.loadPeople();
       if (path === "/" || path === "") await renderHome();
       else if (path.startsWith("/vote/")) await renderVote(path.split("/")[2]);
+      else if (path === "/login-test") renderLoginTest(params);
       else if (path === "/admin") await renderAdmin(params.get("key") || "");
       else await renderHome();
       applyPendingFlash();
+      // Back from ClickUp without getting in: say why, once.
+      const why = params.get("login");
+      if (why) {
+        history.replaceState(null, "", "#/");
+        if (["off", "agree", "expired", "denied", "not_member", "failed"].includes(why)) showFlash(t("login_" + why), "error");
+      }
     } catch (e) {
       root.innerHTML = `<div class="hero"><h1>${t("error")}</h1><p class="subtitle">${e.message}</p>
         <a class="back" href="#/">${t("home")}</a></div>`;
@@ -2566,7 +2691,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     if (!document.hidden && liveNow) liveNow();
   });
 
-  const modeOf = (room) => (!room.me ? "join" : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.state);
+  const modeOf = (room) => (!room.me ? "join " + room.login : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.state);
 
   // Re-render when the room moves to another stage (e.g. the admin started the vote).
   function watchRoom(room, onSame, ms) {
@@ -2587,9 +2712,77 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       .map(
         (p) => `<span class="chip ${p.me ? "me" : ""}">${avatar(p.nick)}<span class="chip-name">${esc(p.nick)}</span>${
           p.me ? `<small>(${t("you")})</small>` : ""
-        }${room.admin ? `<button type="button" class="chip-x" data-kick="${esc(p.nick)}" title="${t("kick")}" aria-label="${t("kick")}">×</button>` : ""}</span>`
+        }${p.group ? `<small>${t("group_" + p.group)}</small>` : ""}${room.admin ? `<button type="button" class="chip-x" data-kick="${esc(p.nick)}" title="${t("kick")}" aria-label="${t("kick")}">×</button>` : ""}</span>`
       )
       .join("");
+  }
+
+  // While voting: who has already voted and who hasn't. Never how.
+  function rosterHtml(room) {
+    const list = room.roster || [];
+    if (!list.length) return "";
+    const chip = (p) => `<span class="chip ${p.me ? "me" : ""} ${p.done ? "voted" : ""}">${avatar(p.nick)}<span class="chip-name">${esc(p.nick)}</span>${
+      p.me ? `<small>(${t("you")})</small>` : ""
+    }${p.group ? `<small>${t("group_" + p.group)}</small>` : ""}${p.done ? `<b aria-hidden="true">✓</b>` : ""}</span>`;
+    const part = (done) => {
+      const l = list.filter((p) => p.done === done);
+      return l.length ? `<h3>${t(done ? "whoVoted" : "whoNot")}: ${l.length}</h3><div class="room-field">${l.map(chip).join("")}</div>` : "";
+    };
+    return `<section class="room-card roster">${part(true)}${part(false)}${groupsLine(room)}</section>`;
+  }
+
+  // ClickUp login: how many people of each category have voted, per poll.
+  function groupsLine(room) {
+    if (!room.groups || room.state !== "voting") return "";
+    const name = (id) => (id === "people2" ? t("stage1") : id === "depts2" ? t("stage2") : (cfg.TEAMS[id] || {}).name || id);
+    return `<div class="group-votes">${Object.keys(room.voted)
+      .map((id) => `<p><b>${name(id)}:</b> ${["m", "t", "p"].map((g) => `${t("group_" + g)} ${t("ofN", { a: room.groups[g].voted[id] || 0, b: room.groups[g].total })}`).join(" · ")}</p>`)
+      .join("")}</div>`;
+  }
+
+  function updateRoster(room) {
+    const el = document.getElementById("roster");
+    if (!el) return;
+    const html = rosterHtml(room);
+    if (el.dataset.html !== html) el.innerHTML = el.dataset.html = html;
+  }
+
+  // How people enter. ClickUp can be switched on only after a real test sign-in.
+  function loginHtml(room) {
+    const { configured, tested } = room.clickup || {};
+    const open = room.state === "voting";
+    const off = (v) => open || (v === "clickup" && room.login !== "clickup" && !(configured && tested));
+    const note = open ? "verLocked" : !configured ? "loginNoKeys" : !tested ? "loginNotTested" : "loginReady";
+    return `<div class="version-box login-box">
+        <strong>${t("loginTitle")}</strong>
+        <div class="versions">
+          ${["nick", "clickup"].map((v) => `<label><input type="radio" name="login" value="${v}" ${room.login === v ? "checked" : ""} ${off(v) ? "disabled" : ""}><span>${t("loginBy_" + v)}</span></label>`).join("")}
+        </div>
+        <p class="muted">${t(note)}</p>
+        ${configured ? `<a class="btn secondary" href="/api/clickup?start=test">${t("loginTest")}</a>` : ""}
+      </div>`;
+  }
+
+  async function changeLogin(e) {
+    if (!e.target.matches('.login-box [name="login"]')) return;
+    try {
+      await PollStore.roomAction("login", { login: e.target.value });
+    } catch (err) {
+      const known = { voting_open: "verLocked", not_tested: "loginNotTested", mixed: "errMixed" }[err.code];
+      pushFlash(known ? t(known) : esc(err.message), "error");
+    }
+    route();
+  }
+  root.addEventListener("change", changeLogin);
+
+  // Where a test sign-in ends: who ClickUp says you are and your category. Nobody joins the room this way.
+  function renderLoginTest(params) {
+    const name = params.get("name");
+    const group = ["m", "t", "p"].includes(params.get("group")) ? params.get("group") : "t";
+    root.innerHTML = `<div class="hero"><h1>${t(name ? "testOk" : "testUnknown")}</h1>
+      <p class="subtitle">${name ? `<strong>${esc(name)}</strong>, ${t("group_" + group)}` : t("login_not_member")}</p>
+      ${name ? `<p class="subtitle">${t("testNext")}</p>` : ""}
+      <a class="back" href="#/admin">${t("toResults")}</a></div>`;
   }
 
   // Which poll people will get. Can't be changed while voting is open.
@@ -2609,7 +2802,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     try {
       await PollStore.roomAction("version", { version: Number(e.target.value) });
     } catch (err) {
-      pushFlash(err.code === "voting_open" ? t("verLocked") : esc(err.message), "error");
+      pushFlash(err.code === "voting_open" ? t("verLocked") : err.code === "mixed" ? t("errMixed") : esc(err.message), "error");
     }
     route();
   }
@@ -2655,12 +2848,14 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     }
   }
 
+  let shownRoom = null; // the last state of the room, for the privacy policy
   function openRules() {
+    const room = shownRoom;
     const bg = document.createElement("div");
     bg.className = "modal-bg";
     bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="rules-h">
         <h2 id="rules-h">${t("rulesTitle")}</h2>
-        <div class="rules">${t("rulesHtml")}</div>
+        <div class="rules">${t(room && room.login === "clickup" ? "rulesCuHtml" : "rulesHtml")}</div>
         <button type="button" class="btn primary" data-close>${t("close")}</button>
       </div>`;
     const close = () => {
@@ -2680,7 +2875,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     document.title = cfg.TITLE;
     root.innerHTML = LOADING;
     const room = await PollStore.room();
-    if (!room.me) return renderJoin(room);
+    shownRoom = room;
+    if (!room.me) return room.login === "clickup" ? renderClickupJoin(room) : renderJoin(room);
     if (room.state === "waiting") return renderRoom(room);
     if (room.version === 2) return Vote2.renderVoting(room);
     return renderPolls(room);
@@ -2730,6 +2926,32 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         btn.disabled = false;
         err.textContent = e2.code === "taken" ? t("errTaken") : e2.code === "nick" ? t("errNick") : e2.message;
       }
+    });
+    watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
+  }
+
+  // The only way in when the admin has switched on the ClickUp login. ClickUp sends people straight to the room.
+  function renderClickupJoin(room) {
+    Vote2.clearDrafts();
+    root.innerHTML = `
+      <div id="flash" class="flash-wrap"></div>
+      <header class="hero">
+        <h1>${cfg.TITLE}</h1>
+      </header>
+      <form class="join-card" id="join-form" novalidate>
+        <p>${t("cuExplain")}</p>
+        <label class="agree"><input type="checkbox" id="agree"><span>${t("agreeHtml")}</span></label>
+        <div class="join-err" id="join-err" role="alert"></div>
+        <button type="submit" class="btn primary big join-btn">${t("cuEnter")}</button>
+      </form>
+      ${room.admin ? `<p class="admin-note">${t("adminNoteCu")}</p>${roomPanelHtml(room)}` : ""}`;
+    document.getElementById("join-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!document.getElementById("agree").checked) {
+        document.getElementById("join-err").textContent = t("errAgree");
+        return;
+      }
+      location.href = "/api/clickup?start=join&agree=1";
     });
     watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
   }
@@ -2789,6 +3011,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
           <span class="pill live" id="done-all">${t("doneAll", { a: room.done_all, b: room.total })}</span></div>
       </header>
       <section class="teams">${teamsHtml}</section>
+      <div id="roster">${doneCount === entries.length ? rosterHtml(room) : ""}</div>
       ${room.admin ? `<div id="room-admin" class="room-admin-wrap">${adminBarHtml(room)}</div>` : ""}`;
 
     watchRoom(
@@ -2799,6 +3022,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         }
         const d = document.getElementById("done-all");
         if (d) d.textContent = t("doneAll", { a: next.done_all, b: next.total });
+        if (doneCount === entries.length) updateRoster(next);
       },
       3000
     );
@@ -2843,7 +3067,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   }
   root.addEventListener("click", roomClick);
 
-  const Vote2 = initVote2({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml });
+  const Vote2 = initVote2({ root, esc, avatar, showFlash, pushFlash, route, watchRoom, adminBarHtml, rosterHtml, updateRoster });
 
 
   async function renderVote(teamId) {
@@ -3186,6 +3410,8 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
       <section class="dept-box" id="version-box">${versionHtml(room)}<p class="muted">${t("verDesc")}</p></section>
 
+      <section class="dept-box">${loginHtml(room)}</section>
+
       <section class="dept-box" id="groups">${Vote2.groupsHtml(tags)}</section>
 
       <div class="reset-box">
@@ -3198,7 +3424,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 
       <section class="dept-box" id="departments"></section>
 
-      ${room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
+      ${room.state === "voting" ? `<div class="note-banner">${t("resultsClosed")}</div><div id="roster">${rosterHtml(room)}</div>` : room.version === 2 ? Vote2.resultsHtml(await PollStore.results2()) : `${summaryHtml}
       <div class="admin-grid">${cardsParts.join("")}</div>`}`;
 
     async function doReset() {
@@ -3214,6 +3440,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
+    if (room.state === "voting") {
+      live(async () => {
+        const next = await PollStore.room();
+        if (next.state !== "voting") return route(); // closed: the results can be shown
+        updateRoster(next);
+      }, 3000);
+    }
     initDepartments(document.getElementById("departments"), departments);
   }
 

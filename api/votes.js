@@ -1,6 +1,10 @@
-// GET /api/votes?device=...  -> polls this device has voted in (mine); admin (X-Admin-Key) also gets all ballots.
+// GET /api/votes?device=...  -> polls this device has voted in (mine); admin (X-Admin-Key) also gets the ballots
+// of version 1, whose results are worked out in the page. Version 2 ballots stay on the server (v2.js answers with
+// averages only), and nothing is shown while voting is open: the room shows who has voted, so watching the
+// results change after each of them would show who voted how.
 const { db, getMeta, cors, fail } = require("./_db");
 const { isAdmin } = require("./_admin");
+const { loginMode, voterId } = require("./_voter");
 
 module.exports = async function handler(req, res) {
   cors(res);
@@ -9,13 +13,17 @@ module.exports = async function handler(req, res) {
   try {
     const c = await db();
     const admin = isAdmin(req);
-    const device = String((req.query && req.query.device) || "").slice(0, 80);
+    const login = await loginMode(c);
+    const device = voterId(req, req.query && req.query.device, login);
+    const closed = (await getMeta(c, "room_state")) === "voting";
     let rows = [];
-    if (admin) rows = (await c.execute("SELECT id, team, device, name, r, ts FROM votes ORDER BY id")).rows;
+    if (admin && !closed) {
+      rows = (await c.execute("SELECT id, team, device, name, r, ts FROM votes WHERE team NOT IN ('people2', 'depts2') ORDER BY id")).rows;
+    }
     const mine = device
       ? (await c.execute({ sql: "SELECT team FROM voted WHERE device = ?", args: [device] })).rows.map((x) => x.team)
       : [];
-    const count = Number((await c.execute("SELECT COUNT(*) AS n FROM votes")).rows[0].n);
+    const count = Number((await c.execute("SELECT COUNT(*) AS n FROM voted")).rows[0].n);
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({
       votes: rows.map((v) => ({
@@ -29,6 +37,8 @@ module.exports = async function handler(req, res) {
       mine,
       count,
       reset_at: Number(await getMeta(c, "reset_at", 0)),
+      login,
+      closed,
       admin,
     });
   } catch (e) {
