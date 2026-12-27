@@ -49,11 +49,11 @@
   сама база (`UNIQUE(device, team)`), одновременные голоса не теряются.
 - `GET  /api/room?device=…` — комната: стадия (`waiting`/`voting`), ники, счётчики «проголосовали»
 - `POST /api/room` — `join` / `leave`; админ: `start` / `stop` / `kick` / `version` / `login`
-- `GET  /api/clickup` — вход через ClickUp (`?start=join`, `?start=test`) и адрес возврата
+- `GET  /api/clickup` — вход через ClickUp (`?start=join`, `?start=admin`, `?start=test`) и адрес возврата
 - `GET  /api/people` — люди для голосования (список из ClickUp, см. ниже)
 - `GET  /api/departments` — сохранённые отделы с людьми и часами (админ); `POST` — подгрузить их заново из Teamsite Pro
 - `GET  /api/v2` — версия 2: отделы для голосования; с `results=1` — результаты (админ)
-- `GET  /api/admin` — проверка ключа админа
+- `GET  /api/admin` — админ ли это; `POST` — выйти из админки в этом браузере
 - `POST /api/reset` — новый раунд (админ). Голоса не удаляются, а переносятся в `votes_archive`;
   каждая попытка сброса пишется в `admin_log` (время, IP, успех).
 - `POST /api/import` — разовый перенос старых голосов (админ).
@@ -128,9 +128,13 @@
 | `TEAMSITE_API_TOKEN` | токен Teamsite Pro только на чтение команды, нужен для кнопки «Подгрузить отделы» и для категорий людей; то же значение, что `SITEPRO_TEAM_API_TOKEN` на сервере team.site.pro |
 | `TEAMSITE_API_URL` | необязательно: другой адрес, по умолчанию `https://team.site.pro/api/team/members` |
 | `POLL_ADMIN_KEY` | длинный случайный ключ админа (в коде его нет) |
+| `POLL_ADMIN_CLICKUP_IDS` | необязательно: id админов в ClickUp через запятую. По умолчанию один админ, `762563` |
 | `POLL_ADMIN_IPS` | необязательно: IP через запятую, `*` = любой. По умолчанию `41.207.181.243` |
 
-Админка: `https://poll-filip-borcov-team.vercel.app/#/admin?key=<POLL_ADMIN_KEY>`.
+Админка: `https://poll-filip-borcov-team.vercel.app/#/admin`, вход через ClickUp аккаунтом из `POLL_ADMIN_CLICKUP_IDS`.
+Если админ входит на голосование с обычного адреса, он сразу попадает в админку. Право админа лежит в отдельной cookie на 30 дней
+(HMAC, в базу не пишется) и с пропуском на голосование не связано. Запасной вход: `#/admin?key=<POLL_ADMIN_KEY>`.
+`POLL_ADMIN_IPS` действует для обоих входов.
 
 ## Сборка страницы
 

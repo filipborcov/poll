@@ -632,6 +632,8 @@ body.vote-mode .lang-switch { top: .7rem; }
   padding: 3px 8px; font-size: .75rem; font-weight: 700; cursor: pointer;
 }
 .lang-switch button:hover { color: var(--text); border-color: var(--primary2); }
+.lang-switch a { color: var(--primary); font-size: .8rem; font-weight: 700; text-decoration: none; padding: 3px 8px; white-space: nowrap; }
+.lang-switch a:hover { text-decoration: underline; }
 .lang-switch button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 @media (max-width: 640px) {
   body.vote-mode .lang-switch { top: .45rem; right: .6rem; }
@@ -1101,6 +1103,14 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       login_denied: "ClickUp did not confirm the sign-in. Try again.",
       login_not_member: "This ClickUp account is not in the list of people for the vote. Sign in with your work account or tell the admin.",
       login_failed: "ClickUp did not answer properly. Try again in a minute.",
+      adminPage: "Admin →",
+      toVote: "Go to the vote →",
+      adminTitle: "Admin sign-in",
+      adminExplain: "This page is for the admin of the vote. Sign in with ClickUp.",
+      adminOut: "Sign out of admin",
+      startEmpty: "The vote can be started when someone is in the room",
+      login_not_admin: "This ClickUp account is not the admin of the vote.",
+      login_admin_ip: "You are the admin, but the admin page does not open from this network. Use the office network.",
       resultsClosed: "Voting is open, so the results are hidden: together with the list of who has voted they would show who voted how. They open when you return everyone to the waiting room.",
       rulesCuHtml: "<ol><li><strong>Voting is anonymous.</strong> Ballots are stored without a name, category or exact time and are not linked to you.</li><li><strong>ClickUp tells us only who you are.</strong> We use it to let you in, to find your category and to make sure everyone votes once. Access to your ClickUp is not stored.</li><li><strong>Everyone in the vote sees</strong> your name, your category and whether you have voted, but not how.</li><li><strong>A score within your own category counts double.</strong> You can't rate yourself. For this, each score is stored separately, marked only as double or single.</li><li><strong>Results will be published</strong> in the company's general chat, for internal company use only.</li><li><strong>Storage.</strong> Data is kept for no longer than six months, then deleted. Names and the marks of who voted are deleted earlier, when a new round starts.</li></ol>",
       groupsTitle: "People categories",
@@ -1247,6 +1257,14 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       login_denied: "ClickUp nepatvirtino prisijungimo. Bandykite dar kartą.",
       login_not_member: "Šios ClickUp paskyros nėra balsavimo žmonių sąraše. Prisijunkite su darbo paskyra arba parašykite administratoriui.",
       login_failed: "ClickUp tinkamai neatsakė. Bandykite po minutės.",
+      adminPage: "Administravimas →",
+      toVote: "Į balsavimą →",
+      adminTitle: "Administratoriaus prisijungimas",
+      adminExplain: "Šis puslapis skirtas balsavimo administratoriui. Prisijunkite per ClickUp.",
+      adminOut: "Atsijungti nuo administravimo",
+      startEmpty: "Balsavimą galima pradėti, kai kambaryje kas nors yra",
+      login_not_admin: "Ši ClickUp paskyra nėra balsavimo administratorius.",
+      login_admin_ip: "Jūs esate administratorius, bet iš šio tinklo administravimo puslapis neatsidaro. Naudokite biuro tinklą.",
       resultsClosed: "Balsavimas atidarytas, todėl rezultatai paslėpti: kartu su balsavusiųjų sąrašu jie parodytų, kas kaip balsavo. Jie atsivers, kai grąžinsite visus į laukimo kambarį.",
       rulesCuHtml: "<ol><li><strong>Balsavimas anoniminis.</strong> Biuleteniai saugomi be vardo, kategorijos ir tikslaus laiko ir nesiejami su jumis.</li><li><strong>ClickUp mums pasako tik, kas jūs esate.</strong> To reikia, kad jus įleistume, sužinotume jūsų kategoriją ir kad kiekvienas balsuotų vieną kartą. Prieigos prie jūsų ClickUp nesaugome.</li><li><strong>Visi dalyviai mato</strong> jūsų vardą, kategoriją ir ar balsavote, bet nemato, kaip.</li><li><strong>Balas savo kategorijoje skaičiuojamas dvigubai.</strong> Savęs vertinti negalima. Todėl kiekvienas balas saugomas atskirai, pažymėtas tik kaip dvigubas arba paprastas.</li><li><strong>Rezultatai bus paskelbti</strong> bendrame įmonės pokalbyje, tik vidiniam naudojimui.</li><li><strong>Saugojimas.</strong> Duomenys saugomi ne ilgiau kaip šešis mėnesius, tada ištrinami. Vardai ir žymos, kas balsavo, ištrinami anksčiau, prasidėjus naujam turui.</li></ol>",
       groupsTitle: "Žmonių kategorijos",
@@ -1390,6 +1408,14 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       login_denied: "ClickUp не подтвердил вход. Попробуйте ещё раз.",
       login_not_member: "Этого аккаунта ClickUp нет в списке людей для голосования. Войдите с рабочим аккаунтом или напишите администратору.",
       login_failed: "ClickUp не ответил как надо. Попробуйте через минуту.",
+      adminPage: "Админка →",
+      toVote: "К голосованию →",
+      adminTitle: "Вход для администратора",
+      adminExplain: "Эта страница для администратора голосования. Войдите через ClickUp.",
+      adminOut: "Выйти из админки",
+      startEmpty: "Начать можно, когда в комнате кто-то есть",
+      login_not_admin: "Этот аккаунт ClickUp не администратор голосования.",
+      login_admin_ip: "Вы администратор, но из этой сети админка не открывается. Войдите из сети офиса.",
       resultsClosed: "Голосование открыто, поэтому результаты скрыты: вместе со списком проголосовавших они выдали бы, кто как голосовал. Они откроются, когда вы вернёте всех в комнату ожидания.",
       rulesCuHtml: "<ol><li><strong>Голосование анонимное.</strong> Бюллетени хранятся без имени, категории и точного времени и не связаны с вами.</li><li><strong>ClickUp сообщает нам только, кто вы.</strong> Это нужно, чтобы впустить вас, узнать вашу категорию и чтобы каждый голосовал один раз. Доступ к вашему ClickUp мы не храним.</li><li><strong>Все участники видят</strong> ваше имя, категорию и проголосовали ли вы, но не видят, как.</li><li><strong>Оценка внутри своей категории считается вдвойне.</strong> Себя оценить нельзя. Для этого каждая оценка хранится отдельно, с пометкой только «двойная» или «обычная».</li><li><strong>Результаты голосования будут опубликованы</strong> в общем чате компании, только для внутреннего использования.</li><li><strong>Хранение.</strong> Данные хранятся не дольше полугода, потом удаляются. Имена и отметки о том, кто голосовал, удаляются раньше, когда начинается новый раунд.</li></ol>",
       groupsTitle: "Категории людей",
@@ -1533,6 +1559,14 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       login_denied: "ClickUp кіруді растамады. Қайталап көріңіз.",
       login_not_member: "Бұл ClickUp аккаунты дауыс беру тізімінде жоқ. Жұмыс аккаунтымен кіріңіз немесе әкімшіге жазыңыз.",
       login_failed: "ClickUp дұрыс жауап бермеді. Бір минуттан кейін қайталаңыз.",
+      adminPage: "Әкімші беті →",
+      toVote: "Дауыс беруге →",
+      adminTitle: "Әкімшінің кіруі",
+      adminExplain: "Бұл бет дауыс беру әкімшісіне арналған. ClickUp арқылы кіріңіз.",
+      adminOut: "Әкімші бетінен шығу",
+      startEmpty: "Бөлмеде біреу болғанда бастауға болады",
+      login_not_admin: "Бұл ClickUp аккаунты дауыс беру әкімшісі емес.",
+      login_admin_ip: "Сіз әкімшісіз, бірақ бұл желіден әкімші беті ашылмайды. Кеңсе желісін пайдаланыңыз.",
       resultsClosed: "Дауыс беру ашық, сондықтан нәтижелер жасырылған: дауыс бергендер тізімімен бірге олар кім қалай дауыс бергенін көрсетер еді. Барлығын күту бөлмесіне қайтарғанда ашылады.",
       rulesCuHtml: "<ol><li><strong>Дауыс беру анонимді.</strong> Бюллетеньдер атсыз, санатсыз және нақты уақытсыз сақталады және сізбен байланыстырылмайды.</li><li><strong>ClickUp бізге тек кім екеніңізді айтады.</strong> Бұл сізді кіргізу, санатыңызды білу және әркімнің бір рет дауыс беруі үшін керек. ClickUp-қа қолжетімділікті сақтамаймыз.</li><li><strong>Барлық қатысушылар</strong> атыңызды, санатыңызды және дауыс бергеніңізді көреді, бірақ қалай екенін көрмейді.</li><li><strong>Өз санатыңыздағы баға екі есе саналады.</strong> Өзіңізді бағалай алмайсыз. Сондықтан әр баға бөлек сақталады, тек «екі есе» немесе «жай» деп белгіленеді.</li><li><strong>Нәтижелер</strong> компанияның ортақ чатында, тек ішкі пайдалану үшін жарияланады.</li><li><strong>Сақтау.</strong> Деректер алты айдан аспайтын мерзімге сақталады, содан кейін өшіріледі. Аттар мен кім дауыс бергені туралы белгілер ертерек, жаңа раунд басталғанда өшіріледі.</li></ol>",
       groupsTitle: "Адамдар санаттары",
@@ -1892,13 +1926,22 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   function keepAdminKey() {
     try { adminKey ? sessionStorage.setItem(ADMIN_KEY, adminKey) : sessionStorage.removeItem(ADMIN_KEY); } catch (_) {}
   }
+  // "Open as participant": this tab shows what everyone else sees, although the browser is signed in as the admin.
+  const PARTICIPANT_KEY = "poll_as_participant";
+  let participant = false;
+  try { participant = sessionStorage.getItem(PARTICIPANT_KEY) === "1"; } catch (_) {}
+  function asParticipant(on) {
+    participant = on;
+    try { on ? sessionStorage.setItem(PARTICIPANT_KEY, "1") : sessionStorage.removeItem(PARTICIPANT_KEY); } catch (_) {}
+  }
   function adminHeaders() {
+    if (participant) return { "X-As-Participant": "1" };
     return adminKey ? { "X-Admin-Key": adminKey } : {};
   }
 
+  // Without a key the server looks at the ClickUp sign-in (an HttpOnly cookie, which this page can't see).
   async function isAdmin(key) {
     adminKey = key || "";
-    if (!adminKey) return false;
     try {
       const { res, data } = await api("/api/admin?_=" + Date.now(), { cache: "no-store", headers: adminHeaders() });
       const ok = !!(res.ok && data && data.ok);
@@ -1911,6 +1954,14 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       keepAdminKey();
       return false;
     }
+  }
+
+  async function adminSignOut() {
+    adminKey = "";
+    keepAdminKey();
+    votesReq = null;
+    const { res } = await api("/api/admin", { method: "POST" });
+    if (!res.ok) throw new Error("api " + res.status);
   }
 
   // ---- Waiting room ----
@@ -2041,7 +2092,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   }
 
   window.PollStore = {
-    loadPeople, peopleTags, room, roomAction, getAdminKey: () => adminKey,
+    loadPeople, peopleTags, room, roomAction, getAdminKey: () => adminKey, adminSignOut, asParticipant, isParticipantTab: () => participant,
     load, loadVotes, hasVoted, votedIds, isAdmin, addVote, addPeople2, addDepts2, departments2, results2, pollScores, resetAll, departments, parseOrgChart,
     exportJSON, importJSON, totalBallots, getDeviceId, ping,
     getMode: () => "api",
@@ -2665,6 +2716,13 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     ).join("");
   }
 
+  // The admin's way back from the room or the vote, always in sight at the top.
+  function showAdminLink(on) {
+    const old = document.getElementById("admin-link");
+    if (old) old.remove();
+    if (on) document.getElementById("lang-switch").insertAdjacentHTML("afterbegin", `<a id="admin-link" href="#/admin">${t("adminPage")}</a>`);
+  }
+
   async function route() {
     currentBoard = null;
     stopLive();
@@ -2672,6 +2730,11 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     const hash = location.hash.slice(1) || "/";
     const [path, qs] = hash.split("?");
     const params = new URLSearchParams(qs || "");
+    if (params.get("as") === "participant") {
+      PollStore.asParticipant(true);
+      history.replaceState(null, "", "#/");
+    }
+    showAdminLink(false);
     try {
       if (path.startsWith("/vote/") || path === "/admin") await PollStore.loadPeople();
       if (path === "/" || path === "") await renderHome();
@@ -2684,7 +2747,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       const why = params.get("login");
       if (why) {
         history.replaceState(null, "", "#/");
-        if (["off", "agree", "expired", "denied", "not_member", "failed"].includes(why)) showFlash(t("login_" + why), "error");
+        if (["off", "agree", "expired", "denied", "not_member", "failed", "not_admin", "admin_ip"].includes(why)) showFlash(t("login_" + why), "error");
       }
     } catch (e) {
       root.innerHTML = `<div class="hero"><h1>${t("error")}</h1><p class="subtitle">${e.message}</p>
@@ -2853,16 +2916,22 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
   }
   root.addEventListener("change", changeVersion);
 
-  // A new tab without this tab's admin key (sessionStorage isn't shared), so the admin sees what everyone sees.
-  const participantLink = () => `<a class="btn secondary" href="${location.pathname}#/" target="_blank" rel="noopener">${t("asParticipant")}</a>`;
+  // A new tab where the admin sees what everyone sees.
+  const participantLink = () => `<a class="btn secondary" href="${location.pathname}#/?as=participant" target="_blank" rel="noopener">${t("asParticipant")}</a>`;
+
+  const startStopHtml = (room) =>
+    room.state === "waiting"
+      ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
+      : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
+
+  // The same button on top of the admin page, with the number of people it is for.
+  const adminTopHtml = (room) =>
+    `<div class="room-admin">${startStopHtml(room)}</div>
+      <p class="muted" style="margin-top:14px">${t("roomCount", { n: room.total })}${room.state === "waiting" && !room.total ? `. ${t("startEmpty")}` : ""}</p>`;
 
   function adminBarHtml(room) {
     if (!room.admin) return "";
-    const main =
-      room.state === "waiting"
-        ? `<button type="button" class="btn primary big" id="btn-start" ${room.total ? "" : "disabled"}>▶ ${t("startBtn")}</button>`
-        : `<button type="button" class="btn secondary" id="btn-stop">${t("stopBtn")}</button>`;
-    return `${versionHtml(room)}<div class="room-admin">${main}<a class="btn secondary" href="#/admin">${t("toResults")}</a>${participantLink()}</div>
+    return `${versionHtml(room)}<div class="room-admin">${startStopHtml(room)}<a class="btn secondary" href="#/admin">${t("toResults")}</a>${participantLink()}</div>
       <p class="muted admin-only">${t("adminOnly")}</p>`;
   }
 
@@ -2921,6 +2990,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     root.innerHTML = LOADING;
     const room = await PollStore.room();
     shownRoom = room;
+    showAdminLink(room.admin);
     if (!room.me) return room.login === "clickup" ? renderClickupJoin(room) : renderJoin(room);
     if (room.state === "waiting") return renderRoom(room);
     if (room.version === 2) return Vote2.renderVoting(room);
@@ -2996,7 +3066,7 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
         document.getElementById("join-err").textContent = t("errAgree");
         return;
       }
-      location.href = "/api/clickup?start=join&agree=1";
+      location.href = `/api/clickup?start=${PollStore.isParticipantTab() ? "room" : "join"}&agree=1`;
     });
     watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
   }
@@ -3335,10 +3405,23 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     paint();
   }
 
+  // #/admin without a key: the admin signs in with ClickUp. Anyone else is told so by the server.
+  function renderAdminLogin() {
+    document.title = t("adminTitle") + " — " + cfg.TITLE;
+    root.innerHTML = `
+      <div id="flash" class="flash-wrap"></div>
+      <header class="hero"><h1>${t("adminTitle")}</h1></header>
+      <div class="join-card">
+        <p>${t("adminExplain")}</p>
+        <a class="btn primary big join-btn" href="/api/clickup?start=admin">${t("cuEnter")}</a>
+      </div>
+      <p class="hero"><a class="back" href="#/">${t("home")}</a></p>`;
+  }
+
   async function renderAdmin(key) {
+    PollStore.asParticipant(false);
     if (!(await PollStore.isAdmin(key || PollStore.getAdminKey()))) {
-      // Not an admin link: this is a participant, who belongs in the waiting room.
-      if (!key) return location.replace("#/");
+      if (!key) return renderAdminLogin();
       root.innerHTML = `
         <div class="hero">
           <h1>403</h1>
@@ -3445,9 +3528,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
       <header class="hero">
         <a class="back" href="#/">${t("home")}</a>
         <h1>${t("results")}</h1>
-        ${room.state === "voting" ? `<p style="margin:.5rem 0"><button type="button" class="btn primary" id="btn-stop">${t("stopBtn")}</button></p>` : ""}
-        <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t("toRoom")}</a> ${participantLink()}</p>
-        <p class="subtitle">${t("adminOnly")}</p>
+        <div id="admin-top">${adminTopHtml(room)}</div>
+        <p style="margin:.5rem 0"><a class="btn secondary" href="#/">${t(room.state === "voting" ? "toVote" : "toRoom")}</a> ${participantLink()}</p>
+        <p class="subtitle">${t("adminOnly")}${PollStore.getAdminKey() ? "" : ` <button type="button" class="link-btn" id="btn-admin-out">${t("adminOut")}</button>`}</p>
         ${room.version === 2 ? "" : `<p class="subtitle">${t("ballotsLine", { n: total })}</p>`}
         <p class="subtitle">${
           ping.ok
@@ -3488,13 +3571,16 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
     }
 
     document.getElementById("btn-reset-main").onclick = doReset;
-    if (room.state === "voting") {
-      live(async () => {
-        const next = await PollStore.room();
-        if (next.state !== "voting") return route(); // closed: the results can be shown
-        updateRoster(next);
-      }, 3000);
-    }
+    const out = document.getElementById("btn-admin-out");
+    if (out) out.onclick = () => PollStore.adminSignOut().then(() => (location.hash = "#/"), (e) => showFlash(esc(e.message), "error"));
+    live(async () => {
+      const next = await PollStore.room();
+      if (next.state !== room.state) return route(); // closed: the results can be shown; opened: they are hidden
+      updateRoster(next);
+      const top = document.getElementById("admin-top");
+      const html = adminTopHtml(next);
+      if (top && top.dataset.html !== html) top.innerHTML = top.dataset.html = html;
+    }, 3000);
     initDepartments(document.getElementById("departments"), departments);
   }
 

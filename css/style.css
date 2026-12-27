@@ -621,6 +621,8 @@ body.vote-mode .lang-switch { top: .7rem; }
   padding: 3px 8px; font-size: .75rem; font-weight: 700; cursor: pointer;
 }
 .lang-switch button:hover { color: var(--text); border-color: var(--primary2); }
+.lang-switch a { color: var(--primary); font-size: .8rem; font-weight: 700; text-decoration: none; padding: 3px 8px; white-space: nowrap; }
+.lang-switch a:hover { text-decoration: underline; }
 .lang-switch button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 @media (max-width: 640px) {
   body.vote-mode .lang-switch { top: .45rem; right: .6rem; }

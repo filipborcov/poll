@@ -1,5 +1,7 @@
 // Sign in with ClickUp (OAuth, https://developer.clickup.com/docs/authentication).
 // GET /api/clickup?start=join&agree=1  -> to ClickUp, and back into the waiting room
+//   (an admin lands on the admin page; start=room is the same without that, for "Open as participant")
+// GET /api/clickup?start=admin         -> to the admin page, without joining the room; works while the login is off
 // GET /api/clickup?start=test          -> the same, but only shows who was recognised; works while the login is off
 // GET /api/clickup?code=...&state=...  <- ClickUp comes back here (the app's Redirect URL)
 //
@@ -10,6 +12,7 @@
 const crypto = require("crypto");
 const { db, getMeta } = require("./_db");
 const { listPeople } = require("./people");
+const { ADMIN_COOKIE, ADMIN_DAYS, ipAllowed, isAdminCu, adminPass } = require("./_admin");
 const { COOKIE, configured, loginMode, cookie, passOf, idOfPass, cuKey } = require("./_voter");
 
 const SITE = (process.env.POLL_SITE_URL || "https://poll-filip-borcov-team.vercel.app").replace(/\/$/, "");
@@ -55,11 +58,11 @@ module.exports = async function handler(req, res) {
     if (!configured()) return go(res, home("off"));
 
     if (q.start) {
-      const kind = q.start === "test" ? "test" : "join";
+      const kind = ["test", "admin", "room"].includes(q.start) ? q.start : "join";
       // The cookies must be set on the address ClickUp comes back to.
       const host = String((req.headers && (req.headers["x-forwarded-host"] || req.headers.host)) || "");
       if (host !== new URL(SITE).host) return go(res, `${REDIRECT}?start=${kind}${q.agree === "1" ? "&agree=1" : ""}`);
-      if (kind === "join") {
+      if (kind === "join" || kind === "room") {
         if (q.agree !== "1") return go(res, home("agree"));
         if ((await loginMode(await db())) !== "clickup") return go(res, home());
       }
@@ -75,6 +78,13 @@ module.exports = async function handler(req, res) {
     if (!q.code) return go(res, home("denied"), [forget]);
 
     const cu = await clickupUserId(String(q.code));
+    const asAdmin = isAdminCu(cu) && ipAllowed(req);
+    const adminCookie = () => setCookie(ADMIN_COOKIE, adminPass(cu), ADMIN_DAYS * 24 * 3600);
+    if (kind === "admin") {
+      if (asAdmin) return go(res, SITE + "/#/admin", [forget, adminCookie()]);
+      return go(res, home(isAdminCu(cu) ? "admin_ip" : "not_admin"), [forget]);
+    }
+
     const c = await db();
     const person = (await listPeople(c)).find((p) => p.cu === cu && !p.gone);
 
@@ -95,7 +105,9 @@ module.exports = async function handler(req, res) {
             ON CONFLICT(device) DO UPDATE SET nick = excluded.nick, nick_key = excluded.nick_key, grp = excluded.grp, last_seen = excluded.last_seen`,
       args: [idOfPass(pass), person.name, cuKey(cu), person.group, now, now],
     });
-    return go(res, home(), [forget, setCookie(COOKIE, pass, 30 * 24 * 3600)]);
+    const cookies = [forget, setCookie(COOKIE, pass, 30 * 24 * 3600)];
+    if (kind === "join" && asAdmin) return go(res, SITE + "/#/admin", [...cookies, adminCookie()]);
+    return go(res, home(kind === "join" && isAdminCu(cu) ? "admin_ip" : ""), cookies);
   } catch (e) {
     console.error("poll clickup login:", String((e && e.message) || e));
     return go(res, home("failed"), [forget]);
