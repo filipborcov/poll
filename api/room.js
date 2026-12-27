@@ -93,7 +93,8 @@ async function roomState(c, device, admin, login) {
   const roster = [];
   const state = st.rows.length && st.rows[0].v === "voting" ? "voting" : "waiting";
   const startedAt = started.rows.length ? Number(started.rows[0].v) || 0 : 0;
-  // Set by "stop" until the next start or reset: whoever was there then sees that the vote is over, not the waiting room.
+  // Voting is closed and there was one: whoever voted sees "thank you" until the next start or reset, also after signing in
+  // again. Whoever was there when the admin pressed "stop" (room_finished_at) but sent nothing sees that the vote is over.
   const endedAt = state === "waiting" && ended.rows.length ? Number(ended.rows[0].v) || 0 : 0;
   let finished = false;
   let me = null;
@@ -103,7 +104,7 @@ async function roomState(c, device, admin, login) {
     const mine = !!device && r.device === device;
     if (mine) {
       me = { nick: r.nick, done: (perDevice[r.device] || 0) >= needed };
-      finished = !!endedAt && (!!perDevice[r.device] || Number(r.joined_at) < endedAt);
+      finished = state === "waiting" && (!!perDevice[r.device] || Number(r.joined_at) < endedAt);
     }
     const seen = mine ? now : Number(r.last_seen) || 0;
     const online = now - seen < ONLINE_MS;
