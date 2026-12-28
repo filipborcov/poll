@@ -283,6 +283,19 @@
         const have = [p.s1, p.s2, p.s3].flatMap((s, i) => (s.score == null ? [] : [i + 1]));
         return have.length && have.length < 3 ? `<small class="partial">${t("r2Partial", { cols: have.join(" × ") })}</small>` : "";
       };
+      // Each category has its own heading and its own places from 1; the list comes sorted by total.
+      const groupRows = (g, people) =>
+        people.length
+          ? `<tbody data-group="${g}"><tr class="grp"><th colspan="6" scope="rowgroup">${t("group_" + g)}<small>${people.length}</small></th></tr>${people
+              .map(
+                (p, i) => `<tr class="${i < 3 && p.total != null ? "top top" + (i + 1) : ""}">
+                <td class="pl">${i + 1}</td>
+                <td class="l"><span class="who">${avatar(p.name)}<span>${esc(p.name)}</span></span></td>
+                ${cell(p.s1)}${cell(p.s2)}<td>${num(p.s3.score, 2)}${parts(p.s3)}</td>
+                <td class="tot">${num(p.total, 1)}${madeOf(p)}</td></tr>`
+              )
+              .join("")}</tbody>`
+          : "";
       return `
         <section class="result-card summary-card">
           <div class="result-head"><h2>${t("r2Title")}</h2><span class="pill">${t("r2Scale")}</span></div>
@@ -294,15 +307,7 @@
               <th>2. ${t("s2")}<br><small>${I18N.votes(res.ballots.people2)}</small></th>
               <th>3. ${t("s3")}<br><small>${I18N.votes(res.ballots.depts2)}</small></th>
               <th>${t("total")}<br><small>1 × 2 × 3</small></th></tr></thead>
-            <tbody>${res.people
-              .map(
-                (p, i) => `<tr class="${i < 3 && p.total != null ? "top top" + (i + 1) : ""}">
-                <td class="pl">${i + 1}</td>
-                <td class="l"><span class="who">${avatar(p.name)}<span>${esc(p.name)}<small>${t("group_" + p.group)}</small></span></span></td>
-                ${cell(p.s1)}${cell(p.s2)}<td>${num(p.s3.score, 2)}${parts(p.s3)}</td>
-                <td class="tot">${num(p.total, 1)}${madeOf(p)}</td></tr>`
-              )
-              .join("")}</tbody>
+            ${GROUPS.map((g) => groupRows(g, res.people.filter((p) => p.group === g))).join("")}
           </table></div>
           ${res.unmatched.length ? `<p class="muted r2-info">${t("r2Unmatched", { names: esc(res.unmatched.join(", ")) })}</p>` : ""}
         </section>
