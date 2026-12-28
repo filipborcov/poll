@@ -857,6 +857,9 @@ table.summary2 td small { display: block; color: var(--muted); font-size: .78rem
 .group-votes { margin-top: 14px; font-size: .92rem; color: var(--muted); }
 .group-votes p { margin: 4px 0; }
 .login-box .btn { width: auto; max-width: none; text-decoration: none; margin-top: 10px; display: inline-block; }
+table.summary2 tr.grp th { text-align: left; font-size: 1.05rem; font-weight: 700; color: var(--text); padding: 26px 8px 10px; }
+table.summary2 tr.grp th small { margin-left: 8px; font-size: .85rem; color: var(--muted); }
+table.summary2 tr.grp:hover { background: none; }
 .summary2 .tot .partial { color: var(--primary2); white-space: nowrap; }
 
 /* Version 2 results: the people of a department and their hours there */
