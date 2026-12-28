@@ -13,7 +13,7 @@ const crypto = require("crypto");
 const { db, getMeta } = require("./_db");
 const { listPeople } = require("./people");
 const { ADMIN_COOKIE, ADMIN_DAYS, ipAllowed, isAdminCu, adminPass } = require("./_admin");
-const { COOKIE, configured, loginMode, cookie, passOf, idOfPass, cuKey } = require("./_voter");
+const { COOKIE, MAY_ENTER, configured, loginMode, cookie, passOf, idOfPass, cuKey } = require("./_voter");
 
 const SITE = (process.env.POLL_SITE_URL || "https://poll-filip-borcov-team.vercel.app").replace(/\/$/, "");
 const REDIRECT = SITE + "/api/clickup";
@@ -100,11 +100,17 @@ module.exports = async function handler(req, res) {
     if ((await loginMode(c)) !== "clickup") return go(res, home(), [forget]);
     const pass = passOf(cu, await getMeta(c, "reset_at", "0"));
     const now = Date.now();
-    await c.execute({
-      sql: `INSERT INTO participants (device, nick, nick_key, grp, joined_at, last_seen) VALUES (?, ?, ?, ?, ?, ?)
+    const id = idOfPass(pass);
+    const entered = await c.execute({
+      sql: `INSERT INTO participants (device, nick, nick_key, grp, joined_at, last_seen) SELECT ?, ?, ?, ?, ?, ? WHERE ${MAY_ENTER}
             ON CONFLICT(device) DO UPDATE SET nick = excluded.nick, nick_key = excluded.nick_key, grp = excluded.grp, last_seen = excluded.last_seen`,
-      args: [idOfPass(pass), person.name, cuKey(cu), person.group, now, now],
+      args: [id, person.name, cuKey(cu), person.group, now, now, id, id],
     });
+    if (!entered.rowsAffected) {
+      // Voting has already started without this person. The admin still gets to the admin page.
+      if (kind === "join" && asAdmin) return go(res, SITE + "/#/admin", [forget, adminCookie()]);
+      return go(res, home("closed"), [forget]);
+    }
     const cookies = [forget, setCookie(COOKIE, pass, 30 * 24 * 3600)];
     if (kind === "join" && asAdmin) return go(res, SITE + "/#/admin", [...cookies, adminCookie()]);
     return go(res, home(kind === "join" && isAdminCu(cu) ? "admin_ip" : ""), cookies);

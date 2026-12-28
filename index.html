@@ -1129,6 +1129,10 @@ table.summary2 tr.grp:hover { background: none; }
       thanksText: "Voting is over and your votes are counted. You can close this page.",
       overTitle: "Voting is over",
       overText: "Only the votes sent before the end are counted. You can close this page.",
+      closedTitle: "Voting has already started",
+      closedText: "New people can't join now.",
+      closedBack: "If you were in the room before the start, sign in again and you will get back in.",
+      login_closed: "Voting has already started, new people can't join now.",
       startEmpty: "The vote can be started when someone is in the room",
       login_not_admin: "This ClickUp account is not the admin of the vote.",
       login_admin_ip: "You are the admin, but the admin page does not open from this network. Use the office network.",
@@ -1288,6 +1292,10 @@ table.summary2 tr.grp:hover { background: none; }
       thanksText: "Balsavimas baigtas, jūsų balsai įskaityti. Šį puslapį galite uždaryti.",
       overTitle: "Balsavimas baigtas",
       overText: "Įskaityti tik iki pabaigos išsiųsti balsai. Šį puslapį galite uždaryti.",
+      closedTitle: "Balsavimas jau prasidėjo",
+      closedText: "Nauji žmonės dabar prisijungti negali.",
+      closedBack: "Jei buvote kambaryje prieš pradžią, prisijunkite dar kartą ir grįšite.",
+      login_closed: "Balsavimas jau prasidėjo, nauji žmonės dabar prisijungti negali.",
       startEmpty: "Balsavimą galima pradėti, kai kambaryje kas nors yra",
       login_not_admin: "Ši ClickUp paskyra nėra balsavimo administratorius.",
       login_admin_ip: "Jūs esate administratorius, bet iš šio tinklo administravimo puslapis neatsidaro. Naudokite biuro tinklą.",
@@ -1444,6 +1452,10 @@ table.summary2 tr.grp:hover { background: none; }
       thanksText: "Голосование завершено, ваши голоса учтены. Страницу можно закрыть.",
       overTitle: "Голосование завершено",
       overText: "Учтены только голоса, отправленные до завершения. Страницу можно закрыть.",
+      closedTitle: "Голосование уже началось",
+      closedText: "Новые люди сейчас войти не могут.",
+      closedBack: "Если вы были в комнате до начала, войдите ещё раз, и вы вернётесь.",
+      login_closed: "Голосование уже началось, новые люди сейчас войти не могут.",
       startEmpty: "Начать можно, когда в комнате кто-то есть",
       login_not_admin: "Этот аккаунт ClickUp не администратор голосования.",
       login_admin_ip: "Вы администратор, но из этой сети админка не открывается. Войдите из сети офиса.",
@@ -1600,6 +1612,10 @@ table.summary2 tr.grp:hover { background: none; }
       thanksText: "Дауыс беру аяқталды, дауыстарыңыз есепке алынды. Бетті жабуға болады.",
       overTitle: "Дауыс беру аяқталды",
       overText: "Аяқталғанға дейін жіберілген дауыстар ғана есепке алынды. Бетті жабуға болады.",
+      closedTitle: "Дауыс беру басталып кетті",
+      closedText: "Жаңа адамдар қазір кіре алмайды.",
+      closedBack: "Басталғанға дейін бөлмеде болсаңыз, қайта кіріңіз, сонда ораласыз.",
+      login_closed: "Дауыс беру басталып кетті, жаңа адамдар қазір кіре алмайды.",
       startEmpty: "Бөлмеде біреу болғанда бастауға болады",
       login_not_admin: "Бұл ClickUp аккаунты дауыс беру әкімшісі емес.",
       login_admin_ip: "Сіз әкімшісіз, бірақ бұл желіден әкімші беті ашылмайды. Кеңсе желісін пайдаланыңыз.",
@@ -2801,7 +2817,7 @@ table.summary2 tr.grp:hover { background: none; }
       const why = params.get("login");
       if (why) {
         history.replaceState(null, "", "#/");
-        if (["off", "agree", "expired", "denied", "not_member", "failed", "not_admin", "admin_ip"].includes(why)) showFlash(t("login_" + why), "error");
+        if (["off", "agree", "expired", "denied", "not_member", "failed", "not_admin", "admin_ip", "closed"].includes(why)) showFlash(t("login_" + why), "error");
       }
     } catch (e) {
       root.innerHTML = `<div class="hero"><h1>${t("error")}</h1><p class="subtitle">${e.message}</p>
@@ -2853,7 +2869,7 @@ table.summary2 tr.grp:hover { background: none; }
     if (!document.hidden && liveNow) liveNow();
   });
 
-  const modeOf = (room) => (!room.me ? "join " + room.login : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.finished ? "finished" : room.state);
+  const modeOf = (room) => (!room.me ? `join ${room.login} ${room.state}` : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.finished ? "finished" : room.state);
 
   // Re-render when the room moves to another stage (e.g. the admin started the vote).
   function watchRoom(room, onSame, ms) {
@@ -3055,6 +3071,14 @@ table.summary2 tr.grp:hover { background: none; }
 
   function renderJoin(room) {
     Vote2.clearDrafts(); // not in the room: a new round, or never joined
+    if (room.state === "voting") {
+      root.innerHTML = `
+        <div id="flash" class="flash-wrap"></div>
+        <header class="hero"><h1>${cfg.TITLE}</h1></header>
+        <div class="join-card"><h2>${t("closedTitle")}</h2><p>${t("closedText")}</p></div>
+        ${room.admin ? roomPanelHtml(room) : ""}`;
+      return watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
+    }
     let saved = "";
     try { saved = localStorage.getItem(NICK_KEY) || ""; } catch (_) {}
     root.innerHTML = `
@@ -3095,7 +3119,7 @@ table.summary2 tr.grp:hover { background: none; }
         route();
       } catch (e2) {
         btn.disabled = false;
-        err.textContent = e2.code === "taken" ? t("errTaken") : e2.code === "nick" ? t("errNick") : e2.message;
+        err.textContent = e2.code === "taken" ? t("errTaken") : e2.code === "nick" ? t("errNick") : e2.code === "closed" ? t("login_closed") : e2.message;
       }
     });
     watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
@@ -3110,7 +3134,7 @@ table.summary2 tr.grp:hover { background: none; }
         <h1>${cfg.TITLE}</h1>
       </header>
       <form class="join-card" id="join-form" novalidate>
-        <p>${t("cuExplain")}</p>
+        ${room.state === "voting" ? `<h2>${t("closedTitle")}</h2><p>${t("closedText")} ${t("closedBack")}</p>` : `<p>${t("cuExplain")}</p>`}
         <label class="agree"><input type="checkbox" id="agree"><span>${t("agreeHtml")}</span></label>
         <div class="join-err" id="join-err" role="alert"></div>
         <button type="submit" class="btn primary big join-btn">${t("cuEnter")}</button>

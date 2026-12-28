@@ -22,7 +22,7 @@
 // so a locked phone doesn't make M shrink.
 const { db, cors, body, fail, getMeta, POLLS, asVersion } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
-const { PREFIX, COOKIE, configured, asLogin, loginMode, voterId, cuKey } = require("./_voter");
+const { PREFIX, COOKIE, MAY_ENTER, configured, asLogin, loginMode, voterId, cuKey } = require("./_voter");
 const { listPeople } = require("./people");
 
 const NICK_MAX = 32;
@@ -159,8 +159,9 @@ module.exports = async function handler(req, res) {
       if (b.agree !== true) return res.status(400).json({ error: "agree" });
       if (!nick || [...nick].length > NICK_MAX) return res.status(400).json({ error: "nick" });
       const now = Date.now();
+      let entered;
       try {
-        await c.batch(
+        [, entered] = await c.batch(
           [
             // A nickname left behind by a browser that's gone (not seen for a minute) can be taken again,
             // but only while waiting: during a vote its owner may just have a locked phone.
@@ -170,9 +171,9 @@ module.exports = async function handler(req, res) {
               args: [nickKey(nick), device, now - ONLINE_MS],
             },
             {
-              sql: `INSERT INTO participants (device, nick, nick_key, joined_at, last_seen) VALUES (?, ?, ?, ?, ?)
+              sql: `INSERT INTO participants (device, nick, nick_key, joined_at, last_seen) SELECT ?, ?, ?, ?, ? WHERE ${MAY_ENTER}
                     ON CONFLICT(device) DO UPDATE SET nick = excluded.nick, nick_key = excluded.nick_key, last_seen = excluded.last_seen`,
-              args: [device, nick, nickKey(nick), now, now],
+              args: [device, nick, nickKey(nick), now, now, device, device],
             },
           ],
           "write"
@@ -181,6 +182,7 @@ module.exports = async function handler(req, res) {
         if (/UNIQUE|constraint/i.test(String(e && e.message))) return res.status(409).json({ error: "taken" });
         throw e;
       }
+      if (!entered.rowsAffected) return res.status(403).json({ error: "closed" }); // voting has already started
       return res.status(200).json(await roomState(c, device, admin, login));
     }
 
