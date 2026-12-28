@@ -109,7 +109,7 @@
       const why = params.get("login");
       if (why) {
         history.replaceState(null, "", "#/");
-        if (["off", "agree", "expired", "denied", "not_member", "failed", "not_admin", "admin_ip"].includes(why)) showFlash(t("login_" + why), "error");
+        if (["off", "agree", "expired", "denied", "not_member", "failed", "not_admin", "admin_ip", "closed"].includes(why)) showFlash(t("login_" + why), "error");
       }
     } catch (e) {
       root.innerHTML = `<div class="hero"><h1>${t("error")}</h1><p class="subtitle">${e.message}</p>
@@ -161,7 +161,7 @@
     if (!document.hidden && liveNow) liveNow();
   });
 
-  const modeOf = (room) => (!room.me ? "join " + room.login : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.finished ? "finished" : room.state);
+  const modeOf = (room) => (!room.me ? `join ${room.login} ${room.state}` : room.state === "voting" ? `voting ${room.version} ${room.round}` : room.finished ? "finished" : room.state);
 
   // Re-render when the room moves to another stage (e.g. the admin started the vote).
   function watchRoom(room, onSame, ms) {
@@ -363,6 +363,14 @@
 
   function renderJoin(room) {
     Vote2.clearDrafts(); // not in the room: a new round, or never joined
+    if (room.state === "voting") {
+      root.innerHTML = `
+        <div id="flash" class="flash-wrap"></div>
+        <header class="hero"><h1>${cfg.TITLE}</h1></header>
+        <div class="join-card"><h2>${t("closedTitle")}</h2><p>${t("closedText")}</p></div>
+        ${room.admin ? roomPanelHtml(room) : ""}`;
+      return watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
+    }
     let saved = "";
     try { saved = localStorage.getItem(NICK_KEY) || ""; } catch (_) {}
     root.innerHTML = `
@@ -403,7 +411,7 @@
         route();
       } catch (e2) {
         btn.disabled = false;
-        err.textContent = e2.code === "taken" ? t("errTaken") : e2.code === "nick" ? t("errNick") : e2.message;
+        err.textContent = e2.code === "taken" ? t("errTaken") : e2.code === "nick" ? t("errNick") : e2.code === "closed" ? t("login_closed") : e2.message;
       }
     });
     watchRoom(room, updateRoomPanel, room.admin ? 2000 : 5000);
@@ -418,7 +426,7 @@
         <h1>${cfg.TITLE}</h1>
       </header>
       <form class="join-card" id="join-form" novalidate>
-        <p>${t("cuExplain")}</p>
+        ${room.state === "voting" ? `<h2>${t("closedTitle")}</h2><p>${t("closedText")} ${t("closedBack")}</p>` : `<p>${t("cuExplain")}</p>`}
         <label class="agree"><input type="checkbox" id="agree"><span>${t("agreeHtml")}</span></label>
         <div class="join-err" id="join-err" role="alert"></div>
         <button type="submit" class="btn primary big join-btn">${t("cuEnter")}</button>

@@ -32,6 +32,11 @@ const idOfPass = (pass) => PREFIX + crypto.createHash("sha256").update(pass).dig
 // which can't contain one.
 const cuKey = (cu) => "\u0001" + PREFIX + cu;
 
+// While voting is open only those who were in the room when it started may enter again (another device, a lost cookie).
+// SQL condition for "INSERT INTO participants ... SELECT ... WHERE"; its two arguments are the visitor's key, twice.
+const MAY_ENTER = `(COALESCE((SELECT v FROM meta WHERE k = 'room_state'), 'waiting') <> 'voting'
+  OR EXISTS (SELECT 1 FROM participants WHERE device = ?) OR EXISTS (SELECT 1 FROM voted WHERE device = ?))`;
+
 // The key of this visitor in participants and voted; "" = unknown.
 function voterId(req, device, login) {
   if (login === "clickup") {
@@ -42,4 +47,4 @@ function voterId(req, device, login) {
   return id.startsWith(PREFIX) ? "" : id;
 }
 
-module.exports = { PREFIX, COOKIE, configured, asLogin, loginMode, cookie, passOf, idOfPass, cuKey, voterId };
+module.exports = { PREFIX, COOKIE, MAY_ENTER, configured, asLogin, loginMode, cookie, passOf, idOfPass, cuKey, voterId };
