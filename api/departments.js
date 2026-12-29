@@ -1,6 +1,7 @@
 // Departments from Teamsite Pro (the org chart app), with their people and hours. Admin only.
 // GET  /api/departments -> {departments: [{id, name, parent, vep, hours, people: [{id, name, hours}]}], min, at, token}, as saved last
 //   token = whether Teamsite Pro can be asked directly; without it the departments come only from a pasted text or a file.
+// GET  /api/departments?check=1 -> for anyone: only counts and the time of the last load, see summary().
 // POST /api/departments {min} -> fetches them again from Teamsite Pro, saves them, and answers the same.
 //   With {members, teams} in the body these are used instead (the admin pasted the org chart by hand, see
 //   parseOrgChart in js/storage.js); people's tags are then saved too, for api/people.js.
@@ -52,6 +53,37 @@ function build(data, min, before) {
   return { departments, min: hasHours ? min : 0, at: Date.now() };
 }
 
+// Checks a load without the admin's access: numbers only, no names, ids, titles or anyone's hours.
+// vote = the departments of the last vote (saved at its start), compared with the ones loaded now.
+function summary(saved, vote) {
+  const deps = saved.departments;
+  const byId = new Map(deps.map((d) => [d.id, d]));
+  const ids = (list) => new Set(list.flatMap((d) => d.people.map((p) => p.id)));
+  const people = ids(deps);
+  const still = vote.filter((d) => byId.has(d.id));
+  return {
+    at: saved.at,
+    min: saved.min,
+    departments: deps.length,
+    with_hours: deps.filter((d) => d.hours > 0).length,
+    with_vep: deps.filter((d) => d.vep).length,
+    with_people: deps.filter((d) => d.people.length).length,
+    in_vote_now: deps.filter((d) => d.hours == null || d.hours >= (saved.min || 0)).length,
+    parent_missing: deps.filter((d) => d.parent && !byId.has(d.parent)).length,
+    people: people.size,
+    places: deps.reduce((n, d) => n + d.people.length, 0),
+    places_without_hours: deps.reduce((n, d) => n + d.people.filter((p) => !(p.hours > 0)).length, 0),
+    vote: {
+      departments: vote.length,
+      missing_now: vote.length - still.length,
+      same_hours: still.filter((d) => d.hours === byId.get(d.id).hours).length,
+      same_vep: still.filter((d) => (d.vep || "") === (byId.get(d.id).vep || "")).length,
+      people: ids(vote).size,
+      people_missing_now: [...ids(vote)].filter((id) => !people.has(id)).length,
+    },
+  };
+}
+
 module.exports = async function handler(req, res) {
   cors(res);
   res.setHeader("Cache-Control", "no-store");
@@ -59,6 +91,10 @@ module.exports = async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "GET or POST only" });
   try {
     const c = await db();
+    if (req.method === "GET" && req.query && req.query.check) {
+      const saved = JSON.parse(await getMeta(c, "departments", '{"departments":[],"min":0,"at":0}'));
+      return res.status(200).json(summary(saved, JSON.parse(await getMeta(c, "round2", "[]"))));
+    }
     const ok = isAdmin(req);
     if (req.method === "POST") {
       await c.execute({
