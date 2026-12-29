@@ -885,6 +885,11 @@ table.summary2 tr.grp:hover { background: none; }
 .r-team .avatar { width: 28px; height: 28px; font-size: .68rem; }
 .finished { padding-top: 12vh; }
 
+/* Sending the department scores to Teamsite Pro */
+.export { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 1.25rem; }
+.export .btn { flex: 0 0 auto; width: auto; text-decoration: none; }
+.export p { flex: 1 1 260px; font-size: .9rem; }
+
   </style>
 </head>
 <body>
@@ -1094,6 +1099,8 @@ table.summary2 tr.grp:hover { background: none; }
       r2NoHours: "The departments came without hours, so score 3 and the total can't be calculated. Once Teamsite Pro sends hours, load the departments again.",
       r2Unmatched: "In departments but not among the people in the vote: {names}",
       r2Depts: "Department scores",
+      expBtn: "Export results",
+      expDesc: "Opens Teamsite Pro in a new tab. Confirm the import there; it replaces the scores sent before.",
       startNoDepts: "No departments are loaded, so only stage 1 (Team) is possible now. Stage 2 and the total come later: finish the voting, load the departments and start again. Votes already cast are kept. Start with stage 1 only?",
       wait2: "Thank you! Your scores for the team are saved.",
       wait2Desc: "Department voting will open a bit later. Keep this page open.",
@@ -1259,6 +1266,8 @@ table.summary2 tr.grp:hover { background: none; }
       r2NoHours: "Skyriai gauti be valandų, todėl 3 balo ir bendro rezultato apskaičiuoti negalima. Kai Teamsite Pro siųs valandas, įkelkite skyrius iš naujo.",
       r2Unmatched: "Yra skyriuose, bet ne tarp balsavimo žmonių: {names}",
       r2Depts: "Skyrių balai",
+      expBtn: "Eksportuoti rezultatus",
+      expDesc: "Atidaro Teamsite Pro naujame skirtuke. Ten patvirtinkite importą; jis pakeis anksčiau perduotus balus.",
       startNoDepts: "Skyriai neįkelti, todėl dabar galimas tik 1 etapas „Komanda“. 2 etapas ir bendras rezultatas bus vėliau: baikite balsavimą, įkelkite skyrius ir pradėkite iš naujo. Atiduoti balsai išliks. Pradėti tik 1 etapą?",
       wait2: "Ačiū! Jūsų komandos įvertinimai išsaugoti.",
       wait2Desc: "Balsavimas už skyrius prasidės kiek vėliau. Neuždarykite šio puslapio.",
@@ -1421,6 +1430,8 @@ table.summary2 tr.grp:hover { background: none; }
       r2NoHours: "Отделы пришли без часов, поэтому балл 3 и итог не посчитать. Когда Teamsite Pro начнёт отдавать часы, подгрузите отделы ещё раз.",
       r2Unmatched: "Есть в отделах, но нет среди людей голосования: {names}",
       r2Depts: "Оценки отделов",
+      expBtn: "Экспортировать результаты",
+      expDesc: "Откроет Teamsite Pro в новой вкладке. Подтвердите там импорт: он заменит прежние оценки.",
       startNoDepts: "Отделы не подгружены, поэтому сейчас возможен только этап 1 «Команда». Этап 2 и итог будут позже: завершите голосование, подгрузите отделы и начните снова. Уже отданные голоса сохранятся. Начать только с этапа 1?",
       wait2: "Спасибо! Ваши оценки команды сохранены.",
       wait2Desc: "Голосование за отделы откроется чуть позже. Не закрывайте эту страницу.",
@@ -1583,6 +1594,8 @@ table.summary2 tr.grp:hover { background: none; }
       r2NoHours: "Бөлімдер сағатсыз келді, сондықтан 3-балл мен қорытындыны есептеу мүмкін емес. Teamsite Pro сағаттарды жібере бастағанда, бөлімдерді қайта жүктеңіз.",
       r2Unmatched: "Бөлімдерде бар, бірақ дауыс берудегі адамдар арасында жоқ: {names}",
       r2Depts: "Бөлімдер бағалары",
+      expBtn: "Нәтижелерді экспорттау",
+      expDesc: "Teamsite Pro жаңа қойындыда ашылады. Импортты сонда растаңыз: ол бұрынғы бағаларды алмастырады.",
       startNoDepts: "Бөлімдер жүктелмеген, сондықтан қазір тек 1-кезең «Команда» мүмкін. 2-кезең мен қорытынды кейінірек болады: дауыс беруді аяқтап, бөлімдерді жүктеп, қайта бастаңыз. Берілген дауыстар сақталады. Тек 1-кезеңді бастау керек пе?",
       wait2: "Рақмет! Командаға қойған бағаларыңыз сақталды.",
       wait2Desc: "Бөлімдер үшін дауыс беру сәл кейінірек ашылады. Бұл бетті жаппаңыз.",
@@ -2638,7 +2651,21 @@ table.summary2 tr.grp:hover { background: none; }
             .join("")}</ul>`
         : "";
 
+    // The department scores as a link that opens Teamsite Pro, which asks there whether to import them. Its format:
+    // base64url of {v: 1, title, ratings: [{id, name, score: 0..10, votes}]}. Only averages, nothing about who voted.
+    // Everything is after the "#", so neither server sees it in its logs. No rated department: no link.
+    function exportUrl(departments) {
+      const ratings = departments
+        .filter((d) => d.score != null)
+        .map((d) => ({ id: d.id, name: d.name, score: Math.round(d.score * 100) / 100, votes: d.votes }));
+      if (!ratings.length) return "";
+      const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, title: cfg.TITLE, ratings }));
+      const data = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+      return "https://team.site.pro/#/?ratings=" + data.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
     function resultsHtml(res) {
+      const exportTo = exportUrl(res.departments);
       const cell = (s) => `<td>${num(s.score, 2)}${s.votes ? `<small>${I18N.votes(s.votes)}</small>` : ""}</td>`; // nobody rated: only the dash
       const parts = (s3) => s3.parts.map((x) => `<small>${esc(x.name)}: ${num(x.score, 2)} · ${t("depHours", { n: num(x.hours, 2) })}</small>`).join("");
       // A total without all three scores says which ones it is made of.
@@ -2676,6 +2703,7 @@ table.summary2 tr.grp:hover { background: none; }
         </section>
         <section class="result-card">
           <div class="result-head"><h2>${t("r2Depts")}</h2><span class="pill">${I18N.votes(res.ballots.depts2)}</span></div>
+          ${exportTo ? `<div class="export"><a class="btn primary" id="btn-export" href="${exportTo}" target="_blank" rel="noopener">${t("expBtn")}</a><p class="muted">${t("expDesc")}</p></div>` : ""}
           ${
             res.departments.length
               ? `<ol class="results-list">${res.departments
