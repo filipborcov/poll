@@ -28,12 +28,14 @@ function hoursOf(v) {
 }
 const clean = (s, max = 80) => String(s || "").trim().slice(0, max);
 
-const hoursIn = (data) => data.members.some((m) => (m.teams || []).some((x) => x.hours != null && x.hours !== ""));
+// A service that doesn't know the hours or end products may also send 0 and null for everyone: that counts as missing.
+const hoursIn = (data) => data.members.some((m) => (m.teams || []).some((x) => hoursOf(x.hours) > 0));
+const vepIn = (data) => data.teams.some((d) => d && clean(d.vep));
 
 // Only ids, names, hours and end products are kept; emails, phones and the rest of the answer are dropped.
 function build(data, min, before) {
   const hasHours = hoursIn(data);
-  const vepBefore = new Map(data.teams.some((d) => d && "vep" in d) ? [] : ((before && before.departments) || []).map((d) => [d.id, d.vep]));
+  const vepBefore = new Map(vepIn(data) ? [] : ((before && before.departments) || []).map((d) => [d.id, d.vep]));
   const departments = data.teams
     .filter((d) => d && d.id != null && clean(d.name))
     .map((d) => ({ id: String(d.id), name: clean(d.name), parent: d.parentId == null ? "" : String(d.parentId), vep: clean(d.vep || vepBefore.get(String(d.id)), 1000), hours: hasHours ? 0 : null, people: [] }));
