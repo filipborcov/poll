@@ -13,6 +13,7 @@
 // them: only min is saved then, and the answer has {kept: true}. A missing end product (vep) is kept from before as well.
 // Without anything saved before, departments without hours are shown, but can't be filtered by workload (hours = null).
 // vep = the department's valuable end product, a text. A numeric person id is the ClickUp user id.
+const crypto = require("crypto");
 const { db, getMeta, cors, body, fail } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
 const { listPeople, newTags } = require("./people");
@@ -54,7 +55,9 @@ function build(data, min, before) {
 }
 
 // Checks a load without the admin's access: numbers only, no names, ids, titles or anyone's hours.
+// same = fingerprints of everything saved, to tell whether it equals an export from Teamsite Pro.
 // vote = the departments of the last vote (saved at its start), compared with the ones loaded now.
+const print = (lines) => crypto.createHash("sha256").update(lines.sort().join("\n")).digest("hex").slice(0, 16);
 function summary(saved, vote) {
   const deps = saved.departments;
   const byId = new Map(deps.map((d) => [d.id, d]));
@@ -73,6 +76,13 @@ function summary(saved, vote) {
     people: people.size,
     places: deps.reduce((n, d) => n + d.people.length, 0),
     places_without_hours: deps.reduce((n, d) => n + d.people.filter((p) => !(p.hours > 0)).length, 0),
+    hours: round(deps.reduce((n, d) => n + (d.hours || 0), 0)),
+    same: {
+      chart: print(deps.map((d) => [d.id, d.name, d.parent].join("|"))),
+      vep: print(deps.map((d) => [d.id, d.vep].join("|"))),
+      hours: print(deps.flatMap((d) => d.people.map((p) => [d.id, p.id, p.hours].join("|")))),
+      dept_hours: print(deps.map((d) => [d.id, d.hours].join("|"))),
+    },
     vote: {
       departments: vote.length,
       missing_now: vote.length - still.length,
