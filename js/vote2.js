@@ -275,7 +275,21 @@
             .join("")}</ul>`
         : "";
 
+    // The department scores as a link that opens Teamsite Pro, which asks there whether to import them. Its format:
+    // base64url of {v: 1, title, ratings: [{id, name, score: 0..10, votes}]}. Only averages, nothing about who voted.
+    // Everything is after the "#", so neither server sees it in its logs. No rated department: no link.
+    function exportUrl(departments) {
+      const ratings = departments
+        .filter((d) => d.score != null)
+        .map((d) => ({ id: d.id, name: d.name, score: Math.round(d.score * 100) / 100, votes: d.votes }));
+      if (!ratings.length) return "";
+      const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, title: cfg.TITLE, ratings }));
+      const data = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+      return "https://team.site.pro/#/?ratings=" + data.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
     function resultsHtml(res) {
+      const exportTo = exportUrl(res.departments);
       const cell = (s) => `<td>${num(s.score, 2)}${s.votes ? `<small>${I18N.votes(s.votes)}</small>` : ""}</td>`; // nobody rated: only the dash
       const parts = (s3) => s3.parts.map((x) => `<small>${esc(x.name)}: ${num(x.score, 2)} · ${t("depHours", { n: num(x.hours, 2) })}</small>`).join("");
       // A total without all three scores says which ones it is made of.
@@ -313,6 +327,7 @@
         </section>
         <section class="result-card">
           <div class="result-head"><h2>${t("r2Depts")}</h2><span class="pill">${I18N.votes(res.ballots.depts2)}</span></div>
+          ${exportTo ? `<div class="export"><a class="btn primary" id="btn-export" href="${exportTo}" target="_blank" rel="noopener">${t("expBtn")}</a><p class="muted">${t("expDesc")}</p></div>` : ""}
           ${
             res.departments.length
               ? `<ol class="results-list">${res.departments

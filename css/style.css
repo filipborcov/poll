@@ -873,3 +873,8 @@ table.summary2 tr.grp:hover { background: none; }
 .r-team b { font-weight: 600; white-space: nowrap; }
 .r-team .avatar { width: 28px; height: 28px; font-size: .68rem; }
 .finished { padding-top: 12vh; }
+
+/* Sending the department scores to Teamsite Pro */
+.export { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 1.25rem; }
+.export .btn { flex: 0 0 auto; width: auto; text-decoration: none; }
+.export p { flex: 1 1 260px; font-size: .9rem; }
