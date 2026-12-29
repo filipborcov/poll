@@ -773,10 +773,10 @@
       try {
         data = await PollStore.departments(WORKLOAD[range.value]);
         paint();
-        showFlash(t("depDone", { n: data.departments.length }), "success");
+        showFlash(data.kept ? t("depKept") : t("depDone", { n: data.departments.length }), "success");
       } catch (e) {
-        const known = ["not_configured", "unauthorized", "unreachable", "bad_answer"].includes(e.code);
-        showFlash(known ? t("depErr_" + e.code) : t("depErr", { e: esc(e.message) }), "error");
+        const known = ["not_configured", "unauthorized", "unreachable", "bad_answer", "directory"].includes(e.code);
+        showFlash(known ? t("depErr_" + e.code) + (e.detail ? ` (${esc(e.detail)})` : "") : t("depErr", { e: esc(e.message) }), "error");
       }
       btn.disabled = false;
       btn.textContent = t("depBtn");

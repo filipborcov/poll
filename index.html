@@ -1055,7 +1055,9 @@ table.summary2 tr.grp:hover { background: none; }
       pasteFile: "Or choose a saved file:",
       pasteBad: "This doesn't look like the Teamsite Pro data. Copy the whole page from step 1 and paste it again.",
       pasteDone: "Departments loaded: {n}. Managers: {m}, Part-time: {p}.",
-      depErr_unauthorized: "Teamsite Pro refused access: check its token in Vercel.",
+      depErr_unauthorized: "Site.pro refused the key: check TEAMSITE_API_TOKEN in Vercel.",
+      depErr_directory: "The key works, but Site.pro could not get the data from team.site.pro. The saved departments are unchanged.",
+      depKept: "The connection works, but Site.pro does not send hours yet. The departments and hours loaded before are kept; the workload is applied.",
       depErr_unreachable: "Teamsite Pro did not answer. Try again a bit later.",
       depErr_bad_answer: "Teamsite Pro sent an answer without departments. The saved departments are unchanged.",
       depErr: "Could not load departments: {e}",
@@ -1218,7 +1220,9 @@ table.summary2 tr.grp:hover { background: none; }
       pasteFile: "Arba pasirinkite išsaugotą failą:",
       pasteBad: "Tai nepanašu į Teamsite Pro duomenis. Nukopijuokite visą 1 žingsnio puslapį ir įklijuokite dar kartą.",
       pasteDone: "Įkelta skyrių: {n}. Managers: {m}, Part-time: {p}.",
-      depErr_unauthorized: "Teamsite Pro nesuteikė prieigos: patikrinkite jo raktą Vercel.",
+      depErr_unauthorized: "Site.pro atmetė raktą: patikrinkite TEAMSITE_API_TOKEN Vercel.",
+      depErr_directory: "Raktas veikia, bet Site.pro negavo duomenų iš team.site.pro. Išsaugoti skyriai nepakeisti.",
+      depKept: "Ryšys veikia, bet Site.pro dar nesiunčia valandų. Anksčiau įkelti skyriai ir valandos palikti, krūvis pritaikytas.",
       depErr_unreachable: "Teamsite Pro neatsakė. Pabandykite kiek vėliau.",
       depErr_bad_answer: "Teamsite Pro atsakyme nėra skyrių. Išsaugoti skyriai nepakeisti.",
       depErr: "Nepavyko įkelti skyrių: {e}",
@@ -1378,7 +1382,9 @@ table.summary2 tr.grp:hover { background: none; }
       pasteFile: "Или выбери сохранённый файл:",
       pasteBad: "Это не похоже на данные Teamsite Pro. Скопируй всю страницу из шага 1 и вставь ещё раз.",
       pasteDone: "Отделы загружены: {n}. Managers: {m}, Part-time: {p}.",
-      depErr_unauthorized: "Teamsite Pro не пустил: проверьте его токен в Vercel.",
+      depErr_unauthorized: "Site.pro не принял ключ: проверьте TEAMSITE_API_TOKEN в Vercel.",
+      depErr_directory: "Ключ работает, но Site.pro не смог получить данные из team.site.pro. Сохранённые отделы не изменились.",
+      depKept: "Связь работает, но Site.pro пока не отдаёт часы. Загруженные раньше отделы и часы остались, нагрузка применена.",
       depErr_unreachable: "Teamsite Pro не ответил. Попробуйте чуть позже.",
       depErr_bad_answer: "В ответе Teamsite Pro нет отделов. Сохранённые отделы не изменились.",
       depErr: "Не удалось загрузить отделы: {e}",
@@ -1538,7 +1544,9 @@ table.summary2 tr.grp:hover { background: none; }
       pasteFile: "Немесе сақталған файлды таңдаңыз:",
       pasteBad: "Бұл Teamsite Pro деректеріне ұқсамайды. 1-қадамдағы бетті толық көшіріп, қайта қойыңыз.",
       pasteDone: "Жүктелген бөлімдер: {n}. Managers: {m}, Part-time: {p}.",
-      depErr_unauthorized: "Teamsite Pro рұқсат бермеді: Vercel-дегі токенін тексеріңіз.",
+      depErr_unauthorized: "Site.pro кілтті қабылдамады: Vercel-дегі TEAMSITE_API_TOKEN тексеріңіз.",
+      depErr_directory: "Кілт жұмыс істейді, бірақ Site.pro деректерді team.site.pro сайтынан ала алмады. Сақталған бөлімдер өзгерген жоқ.",
+      depKept: "Байланыс жұмыс істейді, бірақ Site.pro әзірге сағаттарды жібермейді. Бұрын жүктелген бөлімдер мен сағаттар қалды, жүктеме қолданылды.",
       depErr_unreachable: "Teamsite Pro жауап бермеді. Сәл кейінірек қайталап көріңіз.",
       depErr_bad_answer: "Teamsite Pro жауабында бөлімдер жоқ. Сақталған бөлімдер өзгерген жоқ.",
       depErr: "Бөлімдерді жүктеу мүмкін болмады: {e}",
@@ -2118,6 +2126,7 @@ table.summary2 tr.grp:hover { background: none; }
     if (!res.ok || !data) {
       const e = new Error((data && data.error) || "api " + res.status);
       e.code = data && data.error;
+      e.detail = data && data.detail;
       throw e;
     }
     return data;
@@ -3481,10 +3490,10 @@ table.summary2 tr.grp:hover { background: none; }
       try {
         data = await PollStore.departments(WORKLOAD[range.value]);
         paint();
-        showFlash(t("depDone", { n: data.departments.length }), "success");
+        showFlash(data.kept ? t("depKept") : t("depDone", { n: data.departments.length }), "success");
       } catch (e) {
-        const known = ["not_configured", "unauthorized", "unreachable", "bad_answer"].includes(e.code);
-        showFlash(known ? t("depErr_" + e.code) : t("depErr", { e: esc(e.message) }), "error");
+        const known = ["not_configured", "unauthorized", "unreachable", "bad_answer", "directory"].includes(e.code);
+        showFlash(known ? t("depErr_" + e.code) + (e.detail ? ` (${esc(e.detail)})` : "") : t("depErr", { e: esc(e.message) }), "error");
       }
       btn.disabled = false;
       btn.textContent = t("depBtn");

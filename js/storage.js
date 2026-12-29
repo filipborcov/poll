@@ -430,6 +430,7 @@
     if (!res.ok || !data) {
       const e = new Error((data && data.error) || "api " + res.status);
       e.code = data && data.error;
+      e.detail = data && data.detail;
       throw e;
     }
     return data;

@@ -1,9 +1,8 @@
 // People's tags in Teamsite Pro (team.site.pro, the org chart app) and the category they give in version 2.
-// GET /api/team/members -> {data: {members: [{id, tags: [text]}]}}; a numeric id is the ClickUp user id.
+// They come with the people, see _teamsite.js; a numeric id is the ClickUp user id.
 // Tags set on a person inside one department are not in that answer, only in the data the admin loads by hand
 // (parseOrgChart in js/storage.js), as teamTags.
-// Vercel env: TEAMSITE_API_TOKEN = the read-only token set on team.site.pro as SITEPRO_TEAM_API_TOKEN.
-const API_URL = process.env.TEAMSITE_API_URL || "https://team.site.pro/api/team/members";
+const { fetchDirectory } = require("./_teamsite");
 
 // Tags are typed by hand: "part-time", "Part time", "parttime", "парт-тайм", "неполный день", "полставки"...
 const PART_TIME = /part[\s_-]*time|парт[\s_-]*тайм|неполн|полставк/i;
@@ -11,18 +10,9 @@ const PART_TIME = /part[\s_-]*time|парт[\s_-]*тайм|неполн|полс
 const MANAGER = /^#?(managers?|менеджеры?)$/i;
 
 async function fetchMembers() {
-  // A redirect would lead to the sign-in page, so it is not followed.
-  const r = await fetch(API_URL, {
-    headers: { Authorization: "Bearer " + process.env.TEAMSITE_API_TOKEN, Accept: "application/json" },
-    redirect: "manual",
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!r.ok) throw new Error("Teamsite Pro " + r.status);
-  const members = ((await r.json()).data || {}).members;
+  const { members } = await fetchDirectory(5000);
   // An empty or tagless answer must not clear everyone's category.
-  if (!Array.isArray(members) || !members.some((m) => Array.isArray(m.tags))) {
-    throw new Error("Teamsite Pro answered without people or tags");
-  }
+  if (!members.some((m) => Array.isArray(m.tags))) throw new Error("Site.pro answered without people or tags");
   return members;
 }
 
@@ -32,7 +22,8 @@ const clean = (tags) => [
 
 // members -> {ClickUp id: {card: [tags of the person], dept: [tags inside a department]}}, only those with tags.
 // people = [{cu, name}] of the poll; a card without a ClickUp id counts by the exact name.
-// before = the tags saved last: they keep the department tags when the answer has none.
+// before = the tags saved last. When the answer has no department tags, those are kept, and so are all tags of someone
+// who isn't recognised in the answer: they must not change category for that.
 function tagsOf(members, people, before = {}) {
   const ids = new Set(people.map((p) => String(p.cu)));
   const byName = new Map(people.map((p) => [p.name, String(p.cu)]));
@@ -46,7 +37,7 @@ function tagsOf(members, people, before = {}) {
     if (cu) add(cu, clean(m.tags), clean(m.teamTags));
   }
   if (!members.some((m) => Array.isArray(m.teamTags))) {
-    for (const [cu, t] of Object.entries(before)) add(cu, [], t.dept);
+    for (const [cu, t] of Object.entries(before)) add(cu, out[cu] ? [] : t.card, t.dept);
   }
   return Object.fromEntries(Object.entries(out).filter(([, t]) => t.card.length || t.dept.length));
 }
