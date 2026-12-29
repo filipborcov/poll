@@ -8,54 +8,16 @@
 //   min = the workload picked on the slider: the departments in use are those with hours >= min (0 = all).
 //   All departments are saved, so the slider can also be moved back.
 //
-// Teamsite Pro answers GET /api/team/members with {data: {members: [{id, name, teams: [{id, hours}]}],
-// teams: [{id, name, parentId, vep}]}}. Without "hours" in the answer
-// the hours here are null: the departments are shown, but can't be filtered by workload.
+// Where they come from, and the token: see _teamsite.js. An answer without hours never replaces saved departments that have
+// them: only min is saved then, and the answer has {kept: true}. A missing end product (vep) is kept from before as well.
+// Without anything saved before, departments without hours are shown, but can't be filtered by workload (hours = null).
 // vep = the department's valuable end product, a text. A numeric person id is the ClickUp user id.
-//
-// Vercel env: TEAMSITE_API_TOKEN = the read-only token set on team.site.pro as SITEPRO_TEAM_API_TOKEN;
-// TEAMSITE_API_URL (optional, another address).
 const { db, getMeta, cors, body, fail } = require("./_db");
 const { isAdmin, clientIp } = require("./_admin");
 const { listPeople, newTags } = require("./people");
+const { SyncError, fetchDirectory, checked, withClickUpIds } = require("./_teamsite");
 
 const TIMEOUT_MS = 8000;
-const API_URL = process.env.TEAMSITE_API_URL || "https://team.site.pro/api/team/members";
-
-// Shown to the admin as a translated message; the details only go to the server log.
-class SyncError extends Error {
-  constructor(code, detail) {
-    super(detail || code);
-    this.code = code;
-  }
-}
-
-async function fetchOrgChart() {
-  const token = process.env.TEAMSITE_API_TOKEN;
-  if (!token) throw new SyncError("not_configured");
-  let r;
-  try {
-    // A redirect would lead to the sign-in page, so it is not followed.
-    r = await fetch(API_URL, {
-      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-      redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch (e) {
-    throw new SyncError("unreachable", String((e && e.message) || e));
-  }
-  if (r.status === 401 || r.status === 403) throw new SyncError("unauthorized", "HTTP " + r.status);
-  if (!r.ok) throw new SyncError("unreachable", "HTTP " + r.status);
-  return checked(((await r.json().catch(() => null)) || {}).data);
-}
-
-function checked(data) {
-  // An empty answer must not wipe the departments saved before.
-  if (!data || !Array.isArray(data.members) || !Array.isArray(data.teams) || !data.teams.length) {
-    throw new SyncError("bad_answer", "not an org chart");
-  }
-  return data;
-}
 
 // Same rules as in Teamsite Pro: hours may be typed as "7,5" or "10 h", and a department's hours are the
 // sum for the people listed in that department itself, without the departments below it.
@@ -66,12 +28,15 @@ function hoursOf(v) {
 }
 const clean = (s, max = 80) => String(s || "").trim().slice(0, max);
 
+const hoursIn = (data) => data.members.some((m) => (m.teams || []).some((x) => x.hours != null && x.hours !== ""));
+
 // Only ids, names, hours and end products are kept; emails, phones and the rest of the answer are dropped.
-function build(data, min) {
-  const hasHours = data.members.some((m) => (m.teams || []).some((x) => "hours" in x));
+function build(data, min, before) {
+  const hasHours = hoursIn(data);
+  const vepBefore = new Map(data.teams.some((d) => d && "vep" in d) ? [] : ((before && before.departments) || []).map((d) => [d.id, d.vep]));
   const departments = data.teams
     .filter((d) => d && d.id != null && clean(d.name))
-    .map((d) => ({ id: String(d.id), name: clean(d.name), parent: d.parentId == null ? "" : String(d.parentId), vep: clean(d.vep, 1000), hours: hasHours ? 0 : null, people: [] }));
+    .map((d) => ({ id: String(d.id), name: clean(d.name), parent: d.parentId == null ? "" : String(d.parentId), vep: clean(d.vep || vepBefore.get(String(d.id)), 1000), hours: hasHours ? 0 : null, people: [] }));
   const byId = new Map(departments.map((d) => [d.id, d]));
   for (const m of data.members) {
     for (const x of m.teams || []) {
@@ -118,23 +83,29 @@ module.exports = async function handler(req, res) {
     }
     const before = JSON.parse(await getMeta(c, "departments", "null"));
     // Without a token the pasted departments stay, and the button only applies the slider.
-    const saved = b.clear
-      ? { departments: [], min, at: 0 }
-      : !pasted && !process.env.TEAMSITE_API_TOKEN && before && before.departments.length
-        ? { ...before, min }
-        : build(pasted || (await fetchOrgChart()), min);
+    const has = before && before.departments.length;
+    let saved, kept = false;
+    if (b.clear) saved = { departments: [], min, at: 0 };
+    else if (pasted) saved = build(pasted, min, before);
+    else if (has && !process.env.TEAMSITE_API_TOKEN) saved = { ...before, min };
+    else {
+      const data = await fetchDirectory(TIMEOUT_MS);
+      kept = !!has && before.departments.some((d) => d.hours != null) && !hoursIn(data);
+      if (!kept) data.members = withClickUpIds(data.members, await listPeople(c), has ? before.departments : []);
+      saved = kept ? { ...before, min } : build(data, min, before);
+    }
     const put = (k, json) => ({
       sql: "INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
       args: [k, json],
     });
     await c.batch([put("departments", JSON.stringify(saved)), ...(tags ? [put("people_tags", tags)] : [])], "write");
-    if (!tags) return res.status(200).json(saved);
+    if (!tags) return res.status(200).json(kept ? { ...saved, kept } : saved);
     const people = await listPeople(c);
     const n = (g) => people.filter((p) => !p.gone && p.group === g).length;
     return res.status(200).json({ ...saved, managers: n("m"), part_time: n("p") });
   } catch (e) {
     if (!(e instanceof SyncError)) return fail(res, e);
     console.error("poll departments:", e.code, e.message);
-    return res.status(502).json({ error: e.code });
+    return res.status(502).json({ error: e.code, detail: e.detail });
   }
 };

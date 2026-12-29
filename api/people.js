@@ -12,6 +12,7 @@
 const { db, getMeta, cors, fail } = require("./_db");
 const { PEOPLE, SKIP } = require("../js/people");
 const { fetchMembers, tagsOf, groupOf, summary } = require("./_tags");
+const { withClickUpIds } = require("./_teamsite");
 const { isAdmin } = require("./_admin");
 
 const SYNC_MS = 10 * 60 * 1000;
@@ -117,7 +118,9 @@ const setMeta = (c, k, v) =>
 // The tags to save as meta "people_tags" for these Teamsite Pro members.
 async function newTags(c, members) {
   await setup(c);
-  return JSON.stringify(tagsOf(members, await readPeople(c), (await savedTags(c)) || {}));
+  const people = await readPeople(c);
+  const { departments } = JSON.parse(await getMeta(c, "departments", '{"departments":[]}'));
+  return JSON.stringify(tagsOf(withClickUpIds(members, people, departments), people, (await savedTags(c)) || {}));
 }
 const savedTags = async (c) => JSON.parse(await getMeta(c, "people_tags", "null"));
 
